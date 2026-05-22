@@ -27,7 +27,7 @@ import {
   sendNative,
   sendToken,
 } from "@/lib/wallet/rpc";
-import { useWalletStore } from "@/lib/wallet/store";
+import { useWalletStore, type Secret } from "@/lib/wallet/store";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [{ title: "Wallet — Vault" }] }),
