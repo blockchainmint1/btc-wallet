@@ -380,8 +380,14 @@ function SendPanel({
           <Input className="mt-2 font-mono" type="text" inputMode="decimal" placeholder="0.0" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
         <Button type="submit" disabled={busy} className="font-mono">
-          {busy ? "Signing & broadcasting…" : "Review & Send →"}
+          {busy ? (isLedger ? "Sign on Ledger…" : "Signing & broadcasting…") : "Review & Send →"}
         </Button>
+        {busy && status && <p className="font-mono text-xs text-muted-foreground">{status}</p>}
+        {isLedger && !busy && (
+          <p className="font-mono text-xs text-muted-foreground">
+            Will prompt your Ledger to confirm. Enable "Blind signing" in the Ethereum app for tokens / EIP-1559.
+          </p>
+        )}
       </form>
     </Card>
   );
