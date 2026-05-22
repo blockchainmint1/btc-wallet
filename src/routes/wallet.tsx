@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
+import { Wallet as EthWallet } from "ethers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -30,19 +31,38 @@ function copy(text: string, label = "Copied") {
 
 function WalletPage() {
   const navigate = useNavigate();
-  const { mnemonic, selectedChain, selectedIndex, setChain, setIndex, lock } = useWalletStore();
+  const { secret, selectedChain, selectedIndex, setChain, setIndex, lock } = useWalletStore();
   const [addressCount, setAddressCount] = useState(5);
 
   useEffect(() => {
-    if (!mnemonic) navigate({ to: "/" });
-  }, [mnemonic, navigate]);
+    if (!secret) navigate({ to: "/" });
+  }, [secret, navigate]);
 
-  if (!mnemonic) return null;
+  if (!secret) return null;
 
+  const isHd = secret.kind === "mnemonic";
   const chain = CHAINS[selectedChain];
-  const addresses = useMemo(() => deriveAddresses(mnemonic, addressCount, 0), [mnemonic, addressCount]);
-  const currentAddress = addresses[selectedIndex]?.address ?? addresses[0].address;
-  const xpub = useMemo(() => xpubFromMnemonic(mnemonic), [mnemonic]);
+
+  const addresses = useMemo(() => {
+    if (secret.kind === "mnemonic") {
+      return deriveAddresses(secret.value, addressCount, 0);
+    }
+    const addr = new EthWallet(secret.value).address;
+    return [{ index: 0, address: addr, path: "imported" }];
+  }, [secret, addressCount]);
+
+  const effectiveIndex = isHd ? selectedIndex : 0;
+  const currentAddress = addresses[effectiveIndex]?.address ?? addresses[0].address;
+
+  const privateKey = useMemo(() => {
+    if (secret.kind === "mnemonic") return derivePrivateKey(secret.value, effectiveIndex);
+    return secret.value;
+  }, [secret, effectiveIndex]);
+
+  const xpub = useMemo(
+    () => (secret.kind === "mnemonic" ? xpubFromMnemonic(secret.value) : null),
+    [secret],
+  );
 
   function doLock() {
     lock();
@@ -57,6 +77,7 @@ function WalletPage() {
           <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
             <span className="inline-block h-2 w-2 bg-primary" />
             VAULT
+            {!isHd && <span className="ml-2 rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
           </div>
           <div className="flex items-center gap-2">
             <Select value={selectedChain} onValueChange={(v) => setChain(v as ChainId)}>
@@ -78,23 +99,27 @@ function WalletPage() {
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
           {/* Address list sidebar */}
           <Card className="h-fit p-4">
-            <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Addresses</div>
+            <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              {isHd ? "Addresses" : "Address"}
+            </div>
             <div className="mt-3 space-y-1">
               {addresses.map((a) => (
                 <button
                   key={a.index}
-                  onClick={() => setIndex(a.index)}
+                  onClick={() => isHd && setIndex(a.index)}
                   className={`w-full rounded px-3 py-2 text-left font-mono text-xs transition-colors ${
-                    a.index === selectedIndex ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                    a.index === effectiveIndex ? "bg-primary text-primary-foreground" : "hover:bg-muted"
                   }`}
                 >
-                  <div>#{a.index} · {shorten(a.address)}</div>
+                  <div>{isHd ? `#${a.index} · ` : ""}{shorten(a.address)}</div>
                 </button>
               ))}
             </div>
-            <Button variant="outline" size="sm" onClick={() => setAddressCount((c) => c + 5)} className="mt-3 w-full font-mono text-xs">
-              Show 5 more
-            </Button>
+            {isHd && (
+              <Button variant="outline" size="sm" onClick={() => setAddressCount((c) => c + 5)} className="mt-3 w-full font-mono text-xs">
+                Show 5 more
+              </Button>
+            )}
           </Card>
 
           {/* Main panel */}
@@ -102,9 +127,11 @@ function WalletPage() {
             <Card className="p-6">
               <div className="flex items-center justify-between">
                 <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-                  {chain.name} · Address #{selectedIndex}
+                  {chain.name}{isHd ? ` · Address #${effectiveIndex}` : " · Imported address"}
                 </div>
-                <span className="font-mono text-xs text-muted-foreground">m/44'/60'/0'/0/{selectedIndex}</span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {isHd ? `m/44'/60'/0'/0/${effectiveIndex}` : "raw key"}
+                </span>
               </div>
               <div className="mt-3 break-all font-mono text-lg">{currentAddress}</div>
               <div className="mt-3 flex gap-2">
@@ -137,12 +164,21 @@ function WalletPage() {
               <TabsContent value="send">
                 <SendPanel
                   chainId={selectedChain}
-                  privateKey={derivePrivateKey(mnemonic, selectedIndex)}
+                  privateKey={privateKey}
                   from={currentAddress}
                 />
               </TabsContent>
               <TabsContent value="xpub">
-                <XpubPanel xpub={xpub} />
+                {xpub ? (
+                  <XpubPanel xpub={xpub} />
+                ) : (
+                  <Card className="mt-4 p-6">
+                    <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">xpub unavailable</div>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      This wallet was imported from a single private key. An xpub (BIP32 extended public key) only exists for HD wallets created from a BIP39 mnemonic. Import a mnemonic instead to reveal an xpub.
+                    </p>
+                  </Card>
+                )}
               </TabsContent>
             </Tabs>
           </div>
