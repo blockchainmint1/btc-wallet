@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WalletRouteImport } from './routes/wallet'
+import { Route as LedgerRouteImport } from './routes/ledger'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingImportRouteImport } from './routes/onboarding.import'
 import { Route as OnboardingCreateRouteImport } from './routes/onboarding.create'
@@ -17,6 +18,11 @@ import { Route as OnboardingCreateRouteImport } from './routes/onboarding.create
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
   path: '/wallet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LedgerRoute = LedgerRouteImport.update({
+  id: '/ledger',
+  path: '/ledger',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -37,12 +43,14 @@ const OnboardingCreateRoute = OnboardingCreateRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ledger': typeof LedgerRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ledger': typeof LedgerRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
@@ -50,20 +58,33 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ledger': typeof LedgerRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/wallet' | '/onboarding/create' | '/onboarding/import'
+  fullPaths:
+    | '/'
+    | '/ledger'
+    | '/wallet'
+    | '/onboarding/create'
+    | '/onboarding/import'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/wallet' | '/onboarding/create' | '/onboarding/import'
-  id: '__root__' | '/' | '/wallet' | '/onboarding/create' | '/onboarding/import'
+  to: '/' | '/ledger' | '/wallet' | '/onboarding/create' | '/onboarding/import'
+  id:
+    | '__root__'
+    | '/'
+    | '/ledger'
+    | '/wallet'
+    | '/onboarding/create'
+    | '/onboarding/import'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LedgerRoute: typeof LedgerRoute
   WalletRoute: typeof WalletRoute
   OnboardingCreateRoute: typeof OnboardingCreateRoute
   OnboardingImportRoute: typeof OnboardingImportRoute
@@ -76,6 +97,13 @@ declare module '@tanstack/react-router' {
       path: '/wallet'
       fullPath: '/wallet'
       preLoaderRoute: typeof WalletRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ledger': {
+      id: '/ledger'
+      path: '/ledger'
+      fullPath: '/ledger'
+      preLoaderRoute: typeof LedgerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -104,6 +132,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LedgerRoute: LedgerRoute,
   WalletRoute: WalletRoute,
   OnboardingCreateRoute: OnboardingCreateRoute,
   OnboardingImportRoute: OnboardingImportRoute,

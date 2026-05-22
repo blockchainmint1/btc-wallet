@@ -12,6 +12,12 @@ import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
 import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/wallet/hd";
+import {
+  connectLedger,
+  deriveAddressesFromXpub,
+  ledgerSendNative,
+  ledgerSendToken,
+} from "@/lib/wallet/ledger";
 import { fetchTokenMeta, getNativeBalance, getTokenBalance, sendNative, sendToken } from "@/lib/wallet/rpc";
 import { useWalletStore } from "@/lib/wallet/store";
 
@@ -40,12 +46,16 @@ function WalletPage() {
 
   if (!secret) return null;
 
-  const isHd = secret.kind === "mnemonic";
+  const isHd = secret.kind === "mnemonic" || secret.kind === "ledger";
+  const isLedger = secret.kind === "ledger";
   const chain = CHAINS[selectedChain];
 
   const addresses = useMemo(() => {
     if (secret.kind === "mnemonic") {
       return deriveAddresses(secret.value, addressCount, 0);
+    }
+    if (secret.kind === "ledger") {
+      return deriveAddressesFromXpub(secret.value, addressCount, 0);
     }
     const addr = new EthWallet(secret.value).address;
     return [{ index: 0, address: addr, path: "imported" }];
@@ -56,13 +66,15 @@ function WalletPage() {
 
   const privateKey = useMemo(() => {
     if (secret.kind === "mnemonic") return derivePrivateKey(secret.value, effectiveIndex);
-    return secret.value;
+    if (secret.kind === "privkey") return secret.value;
+    return null; // ledger: no private key available
   }, [secret, effectiveIndex]);
 
-  const xpub = useMemo(
-    () => (secret.kind === "mnemonic" ? xpubFromMnemonic(secret.value) : null),
-    [secret],
-  );
+  const xpub = useMemo(() => {
+    if (secret.kind === "mnemonic") return xpubFromMnemonic(secret.value);
+    if (secret.kind === "ledger") return secret.value;
+    return null;
+  }, [secret]);
 
   function doLock() {
     lock();
@@ -77,7 +89,8 @@ function WalletPage() {
           <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
             <span className="inline-block h-2 w-2 bg-primary" />
             VAULT
-            {!isHd && <span className="ml-2 rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
+            {isLedger && <span className="ml-2 rounded border border-primary px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">Ledger</span>}
+            {secret.kind === "privkey" && <span className="ml-2 rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
           </div>
           <div className="flex items-center gap-2">
             <Select value={selectedChain} onValueChange={(v) => setChain(v as ChainId)}>
@@ -166,6 +179,7 @@ function WalletPage() {
                   chainId={selectedChain}
                   privateKey={privateKey}
                   from={currentAddress}
+                  ledgerIndex={isLedger ? effectiveIndex : null}
                 />
               </TabsContent>
               <TabsContent value="xpub">
@@ -175,7 +189,7 @@ function WalletPage() {
                   <Card className="mt-4 p-6">
                     <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">xpub unavailable</div>
                     <p className="mt-3 text-sm text-muted-foreground">
-                      This wallet was imported from a single private key. An xpub (BIP32 extended public key) only exists for HD wallets created from a BIP39 mnemonic. Import a mnemonic instead to reveal an xpub.
+                      A BIP32 extended public key only exists for HD wallets (mnemonic or hardware). This wallet was imported from a single private key, so there's no parent chain code to extend.
                     </p>
                   </Card>
                 )}
@@ -288,12 +302,24 @@ function ReceivePanel({ address, chainName }: { address: string; chainName: stri
   );
 }
 
-function SendPanel({ chainId, privateKey, from }: { chainId: ChainId; privateKey: string; from: string }) {
+function SendPanel({
+  chainId,
+  privateKey,
+  from,
+  ledgerIndex,
+}: {
+  chainId: ChainId;
+  privateKey: string | null;
+  from: string;
+  ledgerIndex: number | null;
+}) {
   const chain = CHAINS[chainId];
   const [assetIdx, setAssetIdx] = useState("native");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string>("");
+  const isLedger = ledgerIndex !== null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -301,11 +327,22 @@ function SendPanel({ chainId, privateKey, from }: { chainId: ChainId; privateKey
     if (!amount || Number(amount) <= 0) return toast.error("Enter an amount");
     if (!confirm(`Send ${amount} ${assetIdx === "native" ? chain.symbol : chain.tokens[Number(assetIdx)].symbol} from ${from} to ${to} on ${chain.name}?`)) return;
     setBusy(true);
+    setStatus("");
     try {
-      const tx =
-        assetIdx === "native"
+      let tx;
+      if (isLedger) {
+        setStatus("Connecting to Ledger…");
+        const { eth } = await connectLedger();
+        setStatus("Awaiting confirmation on device…");
+        tx = assetIdx === "native"
+          ? await ledgerSendNative({ eth, index: ledgerIndex!, chainId, to: to.trim(), amount })
+          : await ledgerSendToken({ eth, index: ledgerIndex!, chainId, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+      } else {
+        if (!privateKey) throw new Error("No signing key available");
+        tx = assetIdx === "native"
           ? await sendNative({ chainId, privateKey, to: to.trim(), amount })
           : await sendToken({ chainId, privateKey, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+      }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
       setTo("");
@@ -314,6 +351,7 @@ function SendPanel({ chainId, privateKey, from }: { chainId: ChainId; privateKey
       toast.error((e as Error).message);
     } finally {
       setBusy(false);
+      setStatus("");
     }
   }
 
@@ -342,8 +380,14 @@ function SendPanel({ chainId, privateKey, from }: { chainId: ChainId; privateKey
           <Input className="mt-2 font-mono" type="text" inputMode="decimal" placeholder="0.0" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
         <Button type="submit" disabled={busy} className="font-mono">
-          {busy ? "Signing & broadcasting…" : "Review & Send →"}
+          {busy ? (isLedger ? "Sign on Ledger…" : "Signing & broadcasting…") : "Review & Send →"}
         </Button>
+        {busy && status && <p className="font-mono text-xs text-muted-foreground">{status}</p>}
+        {isLedger && !busy && (
+          <p className="font-mono text-xs text-muted-foreground">
+            Will prompt your Ledger to confirm. Enable "Blind signing" in the Ethereum app for tokens / EIP-1559.
+          </p>
+        )}
       </form>
     </Card>
   );
