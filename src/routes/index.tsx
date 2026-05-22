@@ -105,16 +105,18 @@ function Home() {
           <Link to="/onboarding/import">
             <Card className="h-full cursor-pointer p-6 transition-colors hover:border-primary">
               <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">02</div>
-              <div className="mt-3 text-xl font-semibold">Import seed phrase</div>
-              <p className="mt-2 text-sm text-muted-foreground">Restore from an existing 12 or 24-word BIP39 mnemonic.</p>
+              <div className="mt-3 text-xl font-semibold">Import seed or key</div>
+              <p className="mt-2 text-sm text-muted-foreground">Restore from a BIP39 mnemonic or a raw Ethereum private key.</p>
             </Card>
           </Link>
 
-          <Card className="h-full p-6">
-            <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">03</div>
-            <div className="mt-3 text-xl font-semibold">Reveal xpub</div>
-            <p className="mt-2 text-sm text-muted-foreground">After unlock, view your BIP32 extended public key at <code className="font-mono">m/44'/60'/0'</code>.</p>
-          </Card>
+          <Link to="/ledger">
+            <Card className="h-full cursor-pointer border-primary/40 p-6 transition-colors hover:border-primary">
+              <div className="font-mono text-xs uppercase tracking-widest text-primary">03</div>
+              <div className="mt-3 text-xl font-semibold">Connect Ledger</div>
+              <p className="mt-2 text-sm text-muted-foreground">Read xpub and sign on-device via WebHID. Your seed never leaves the hardware.</p>
+            </Card>
+          </Link>
         </div>
 
         <div className="mt-16 rounded border border-destructive/40 bg-destructive/5 p-5 text-sm">
