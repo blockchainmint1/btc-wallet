@@ -1,7 +1,7 @@
 // HD wallet helpers: mnemonic, xpub, address derivation for EVM (BIP44 coin 60).
 import { HDKey } from "@scure/bip32";
 import { generateMnemonic, mnemonicToSeedSync, validateMnemonic } from "@scure/bip39";
-import { wordlist } from "@scure/bip39/wordlists/english";
+import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { computeAddress, getAddress } from "ethers";
 
 export const ETH_ACCOUNT_PATH = "m/44'/60'/0'";
