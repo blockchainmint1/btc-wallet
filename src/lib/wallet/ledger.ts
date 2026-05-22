@@ -6,6 +6,11 @@ import type Transport from "@ledgerhq/hw-transport";
 // Runtime imports are dynamic so this module is safe to load during SSR
 // (the Ledger libs touch `window`/`navigator` at module init).
 async function loadLedger() {
+  // Polyfill Buffer for browsers — Ledger libs use it internally.
+  if (typeof globalThis !== "undefined" && !(globalThis as { Buffer?: unknown }).Buffer) {
+    const { Buffer } = await import("buffer");
+    (globalThis as { Buffer?: unknown }).Buffer = Buffer;
+  }
   const [eth, hid] = await Promise.all([
     import("@ledgerhq/hw-app-eth"),
     import("@ledgerhq/hw-transport-webhid"),
