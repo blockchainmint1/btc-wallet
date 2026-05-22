@@ -3,7 +3,7 @@
 import Eth, { ledgerService } from "@ledgerhq/hw-app-eth";
 import TransportWebHID from "@ledgerhq/hw-transport-webhid";
 import type Transport from "@ledgerhq/hw-transport";
-import { secp256k1 } from "@noble/curves/secp256k1";
+
 import { sha256 } from "@noble/hashes/sha2";
 import { ripemd160 } from "@noble/hashes/legacy";
 import { base58 } from "@scure/base";
