@@ -64,7 +64,13 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Base",
     chainId: 8453,
     symbol: "ETH",
-    rpc: "https://mainnet.base.org",
+    rpc: "https://base-rpc.publicnode.com",
+    rpcs: [
+      "https://base-rpc.publicnode.com",
+      "https://base.llamarpc.com",
+      "https://mainnet.base.org",
+      "https://rpc.ankr.com/base",
+    ],
     explorer: "https://basescan.org",
     tokens: [
       { symbol: "USDC", name: "USD Coin", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
