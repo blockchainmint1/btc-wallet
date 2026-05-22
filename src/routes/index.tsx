@@ -1,26 +1,128 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { decryptString } from "@/lib/wallet/crypto";
+import { loadEncryptedSeed } from "@/lib/wallet/storage";
+import { useWalletStore } from "@/lib/wallet/store";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Vault — Multi-chain EVM Wallet" },
+      { name: "description", content: "Self-custody browser wallet for Ethereum, BSC, and Base. Reveal your xpub, derive addresses, view balances, send tokens." },
+      { property: "og:title", content: "Vault — Multi-chain EVM Wallet" },
+      { property: "og:description", content: "Self-custody browser wallet for Ethereum, BSC, and Base." },
+    ],
+  }),
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
+function Home() {
+  const navigate = useNavigate();
+  const unlock = useWalletStore((s) => s.unlock);
+  const [hasWallet, setHasWallet] = useState(false);
+  const [password, setPassword] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHasWallet(loadEncryptedSeed() !== null);
+  }, []);
+
+  async function doUnlock(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    setUnlocking(true);
+    try {
+      const blob = loadEncryptedSeed();
+      if (!blob) throw new Error("No wallet found");
+      const mnemonic = await decryptString(blob, password);
+      unlock(mnemonic);
+      navigate({ to: "/wallet" });
+    } catch {
+      setErr("Wrong password");
+    } finally {
+      setUnlocking(false);
+    }
+  }
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
+          <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
+            <span className="inline-block h-2 w-2 bg-primary" />
+            VAULT
+          </div>
+          <span className="font-mono text-xs text-muted-foreground">v1.0 · ETH · BSC · BASE</span>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-6 py-16">
+        <h1 className="font-mono text-4xl font-bold tracking-tight md:text-6xl">
+          A self-custody wallet that lives in your browser.
+        </h1>
+        <p className="mt-6 max-w-2xl text-muted-foreground">
+          BIP39 seed, BIP44 derivation (m/44'/60'/0'), reveal your account xpub, derive addresses, send native and ERC-20 tokens on Ethereum, BSC, and Base. Encrypted with your password. Keys never leave this device.
+        </p>
+
+        <div className="mt-12 grid gap-4 md:grid-cols-3">
+          {hasWallet ? (
+            <Card className="border-primary p-6 md:col-span-3">
+              <form onSubmit={doUnlock} className="flex flex-col gap-4 md:flex-row md:items-end">
+                <div className="flex-1">
+                  <Label htmlFor="pw" className="font-mono text-xs uppercase tracking-widest">Unlock existing wallet</Label>
+                  <Input
+                    id="pw"
+                    type="password"
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="mt-2 font-mono"
+                    autoFocus
+                  />
+                  {err && <p className="mt-2 text-sm text-destructive">{err}</p>}
+                </div>
+                <Button type="submit" disabled={unlocking || !password} className="font-mono">
+                  {unlocking ? "Decrypting…" : "Unlock →"}
+                </Button>
+              </form>
+            </Card>
+          ) : null}
+
+          <Link to="/onboarding/create">
+            <Card className="h-full cursor-pointer p-6 transition-colors hover:border-primary">
+              <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">01</div>
+              <div className="mt-3 text-xl font-semibold">Create new wallet</div>
+              <p className="mt-2 text-sm text-muted-foreground">Generate a fresh 12-word seed in your browser. You'll back it up.</p>
+            </Card>
+          </Link>
+
+          <Link to="/onboarding/import">
+            <Card className="h-full cursor-pointer p-6 transition-colors hover:border-primary">
+              <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">02</div>
+              <div className="mt-3 text-xl font-semibold">Import seed phrase</div>
+              <p className="mt-2 text-sm text-muted-foreground">Restore from an existing 12 or 24-word BIP39 mnemonic.</p>
+            </Card>
+          </Link>
+
+          <Card className="h-full p-6">
+            <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">03</div>
+            <div className="mt-3 text-xl font-semibold">Reveal xpub</div>
+            <p className="mt-2 text-sm text-muted-foreground">After unlock, view your BIP32 extended public key at <code className="font-mono">m/44'/60'/0'</code>.</p>
+          </Card>
+        </div>
+
+        <div className="mt-16 rounded border border-destructive/40 bg-destructive/5 p-5 text-sm">
+          <div className="font-mono text-xs uppercase tracking-widest text-destructive">Warning</div>
+          <p className="mt-2 text-muted-foreground">
+            This is an experimental self-custody wallet. If you lose your password or clear browser storage without your seed backed up, your funds are unrecoverable. Don't use it for large amounts.
+          </p>
+        </div>
+      </main>
     </div>
   );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
 }

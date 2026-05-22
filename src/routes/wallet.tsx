@@ -1,0 +1,343 @@
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import QRCode from "qrcode";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
+import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
+import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/wallet/hd";
+import { fetchTokenMeta, getNativeBalance, getTokenBalance, sendNative, sendToken } from "@/lib/wallet/rpc";
+import { useWalletStore } from "@/lib/wallet/store";
+
+export const Route = createFileRoute("/wallet")({
+  head: () => ({ meta: [{ title: "Wallet — Vault" }] }),
+  component: WalletPage,
+});
+
+function shorten(addr: string) {
+  return addr.slice(0, 6) + "…" + addr.slice(-4);
+}
+
+function copy(text: string, label = "Copied") {
+  navigator.clipboard.writeText(text);
+  toast.success(label);
+}
+
+function WalletPage() {
+  const navigate = useNavigate();
+  const { mnemonic, selectedChain, selectedIndex, setChain, setIndex, lock } = useWalletStore();
+  const [addressCount, setAddressCount] = useState(5);
+
+  useEffect(() => {
+    if (!mnemonic) navigate({ to: "/" });
+  }, [mnemonic, navigate]);
+
+  if (!mnemonic) return null;
+
+  const chain = CHAINS[selectedChain];
+  const addresses = useMemo(() => deriveAddresses(mnemonic, addressCount, 0), [mnemonic, addressCount]);
+  const currentAddress = addresses[selectedIndex]?.address ?? addresses[0].address;
+  const xpub = useMemo(() => xpubFromMnemonic(mnemonic), [mnemonic]);
+
+  function doLock() {
+    lock();
+    navigate({ to: "/" });
+  }
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <Toaster />
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+          <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
+            <span className="inline-block h-2 w-2 bg-primary" />
+            VAULT
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={selectedChain} onValueChange={(v) => setChain(v as ChainId)}>
+              <SelectTrigger className="w-40 font-mono">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CHAIN_LIST.map((c) => (
+                  <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" onClick={doLock} className="font-mono">Lock</Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-6 py-8">
+        <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+          {/* Address list sidebar */}
+          <Card className="h-fit p-4">
+            <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Addresses</div>
+            <div className="mt-3 space-y-1">
+              {addresses.map((a) => (
+                <button
+                  key={a.index}
+                  onClick={() => setIndex(a.index)}
+                  className={`w-full rounded px-3 py-2 text-left font-mono text-xs transition-colors ${
+                    a.index === selectedIndex ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                  }`}
+                >
+                  <div>#{a.index} · {shorten(a.address)}</div>
+                </button>
+              ))}
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setAddressCount((c) => c + 5)} className="mt-3 w-full font-mono text-xs">
+              Show 5 more
+            </Button>
+          </Card>
+
+          {/* Main panel */}
+          <div className="space-y-6">
+            <Card className="p-6">
+              <div className="flex items-center justify-between">
+                <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                  {chain.name} · Address #{selectedIndex}
+                </div>
+                <span className="font-mono text-xs text-muted-foreground">m/44'/60'/0'/0/{selectedIndex}</span>
+              </div>
+              <div className="mt-3 break-all font-mono text-lg">{currentAddress}</div>
+              <div className="mt-3 flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => copy(currentAddress, "Address copied")} className="font-mono">Copy</Button>
+                <a
+                  href={`${chain.explorer}/address/${currentAddress}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center rounded-md border border-input bg-background px-3 text-xs font-medium hover:bg-accent"
+                >
+                  View on explorer ↗
+                </a>
+              </div>
+            </Card>
+
+            <Tabs defaultValue="balances">
+              <TabsList className="font-mono">
+                <TabsTrigger value="balances">Balances</TabsTrigger>
+                <TabsTrigger value="receive">Receive</TabsTrigger>
+                <TabsTrigger value="send">Send</TabsTrigger>
+                <TabsTrigger value="xpub">xpub</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="balances">
+                <BalancesPanel chainId={selectedChain} address={currentAddress} />
+              </TabsContent>
+              <TabsContent value="receive">
+                <ReceivePanel address={currentAddress} chainName={chain.name} />
+              </TabsContent>
+              <TabsContent value="send">
+                <SendPanel
+                  chainId={selectedChain}
+                  privateKey={derivePrivateKey(mnemonic, selectedIndex)}
+                  from={currentAddress}
+                />
+              </TabsContent>
+              <TabsContent value="xpub">
+                <XpubPanel xpub={xpub} />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function BalancesPanel({ chainId, address }: { chainId: ChainId; address: string }) {
+  const chain = CHAINS[chainId];
+  const [native, setNative] = useState<string>("…");
+  const [tokens, setTokens] = useState<{ token: TokenInfo; balance: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [customAddr, setCustomAddr] = useState("");
+  const [custom, setCustom] = useState<TokenInfo[]>([]);
+
+  async function refresh() {
+    setLoading(true);
+    try {
+      const list = [...chain.tokens, ...custom];
+      const [n, ...bs] = await Promise.all([
+        getNativeBalance(chainId, address),
+        ...list.map((t) => getTokenBalance(chainId, t, address).catch(() => ({ formatted: "—", raw: 0n }))),
+      ]);
+      setNative(n.formatted);
+      setTokens(list.map((t, i) => ({ token: t, balance: bs[i].formatted })));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainId, address, custom]);
+
+  async function addCustom() {
+    if (!/^0x[a-fA-F0-9]{40}$/.test(customAddr.trim())) {
+      toast.error("Invalid contract address");
+      return;
+    }
+    try {
+      const meta = await fetchTokenMeta(chainId, customAddr.trim());
+      setCustom((c) => [...c, meta]);
+      setCustomAddr("");
+      toast.success(`Added ${meta.symbol}`);
+    } catch (e) {
+      toast.error("Couldn't read token: " + (e as Error).message);
+    }
+  }
+
+  return (
+    <Card className="mt-4 p-6">
+      <div className="flex items-center justify-between">
+        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Balances</div>
+        <Button size="sm" variant="outline" onClick={refresh} disabled={loading} className="font-mono">
+          {loading ? "…" : "Refresh"}
+        </Button>
+      </div>
+      <div className="mt-4 space-y-2">
+        <div className="flex items-center justify-between rounded border border-border bg-muted/30 px-4 py-3">
+          <div>
+            <div className="font-mono text-sm">{chain.symbol}</div>
+            <div className="font-mono text-xs text-muted-foreground">Native</div>
+          </div>
+          <div className="font-mono text-lg">{native}</div>
+        </div>
+        {tokens.map(({ token, balance }) => (
+          <div key={token.address} className="flex items-center justify-between rounded border border-border px-4 py-3">
+            <div>
+              <div className="font-mono text-sm">{token.symbol}</div>
+              <div className="font-mono text-xs text-muted-foreground">{token.name}</div>
+            </div>
+            <div className="font-mono text-lg">{balance}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6">
+        <Label className="font-mono text-xs uppercase tracking-widest">Add custom token</Label>
+        <div className="mt-2 flex gap-2">
+          <Input className="font-mono" placeholder="0xContractAddress…" value={customAddr} onChange={(e) => setCustomAddr(e.target.value)} />
+          <Button onClick={addCustom} className="font-mono">Add</Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function ReceivePanel({ address, chainName }: { address: string; chainName: string }) {
+  const [dataUrl, setDataUrl] = useState("");
+  useEffect(() => {
+    QRCode.toDataURL(address, { margin: 1, width: 240 }).then(setDataUrl);
+  }, [address]);
+  return (
+    <Card className="mt-4 p-6">
+      <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Receive on {chainName}</div>
+      <div className="mt-4 flex flex-col items-center gap-4">
+        {dataUrl && <img src={dataUrl} alt="address QR" className="rounded border border-border" />}
+        <div className="break-all text-center font-mono text-sm">{address}</div>
+        <Button onClick={() => copy(address, "Address copied")} className="font-mono">Copy address</Button>
+      </div>
+    </Card>
+  );
+}
+
+function SendPanel({ chainId, privateKey, from }: { chainId: ChainId; privateKey: string; from: string }) {
+  const chain = CHAINS[chainId];
+  const [assetIdx, setAssetIdx] = useState("native");
+  const [to, setTo] = useState("");
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!/^0x[a-fA-F0-9]{40}$/.test(to.trim())) return toast.error("Invalid recipient");
+    if (!amount || Number(amount) <= 0) return toast.error("Enter an amount");
+    if (!confirm(`Send ${amount} ${assetIdx === "native" ? chain.symbol : chain.tokens[Number(assetIdx)].symbol} from ${from} to ${to} on ${chain.name}?`)) return;
+    setBusy(true);
+    try {
+      const tx =
+        assetIdx === "native"
+          ? await sendNative({ chainId, privateKey, to: to.trim(), amount })
+          : await sendToken({ chainId, privateKey, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+      toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
+      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      setTo("");
+      setAmount("");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card className="mt-4 p-6">
+      <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Send on {chain.name}</div>
+      <form onSubmit={submit} className="mt-4 space-y-4">
+        <div>
+          <Label className="font-mono text-xs uppercase tracking-widest">Asset</Label>
+          <Select value={assetIdx} onValueChange={setAssetIdx}>
+            <SelectTrigger className="mt-2 font-mono"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="native">{chain.symbol} (native)</SelectItem>
+              {chain.tokens.map((t, i) => (
+                <SelectItem key={t.address} value={String(i)}>{t.symbol} — {t.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label className="font-mono text-xs uppercase tracking-widest">To</Label>
+          <Input className="mt-2 font-mono" placeholder="0x…" value={to} onChange={(e) => setTo(e.target.value)} />
+        </div>
+        <div>
+          <Label className="font-mono text-xs uppercase tracking-widest">Amount</Label>
+          <Input className="mt-2 font-mono" type="text" inputMode="decimal" placeholder="0.0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </div>
+        <Button type="submit" disabled={busy} className="font-mono">
+          {busy ? "Signing & broadcasting…" : "Review & Send →"}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+function XpubPanel({ xpub }: { xpub: string }) {
+  const [dataUrl, setDataUrl] = useState("");
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (shown) QRCode.toDataURL(xpub, { margin: 1, width: 240 }).then(setDataUrl);
+  }, [shown, xpub]);
+  return (
+    <Card className="mt-4 p-6">
+      <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Account extended public key</div>
+      <div className="mt-2 font-mono text-xs text-muted-foreground">Derivation path: m/44'/60'/0'</div>
+      <p className="mt-3 text-sm text-muted-foreground">
+        Your <code className="font-mono">xpub</code> lets anyone derive your receiving addresses, but cannot spend funds. Share it carefully — it links all addresses under this account together.
+      </p>
+      {!shown ? (
+        <Button onClick={() => setShown(true)} className="mt-4 font-mono">Reveal xpub</Button>
+      ) : (
+        <div className="mt-4 space-y-4">
+          <div className="break-all rounded border border-border bg-muted/30 p-4 font-mono text-xs">{xpub}</div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => copy(xpub, "xpub copied")} className="font-mono">Copy</Button>
+            <Button size="sm" variant="outline" onClick={() => setShown(false)} className="font-mono">Hide</Button>
+          </div>
+          {dataUrl && <img src={dataUrl} alt="xpub QR" className="rounded border border-border" />}
+        </div>
+      )}
+    </Card>
+  );
+}

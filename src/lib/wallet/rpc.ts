@@ -1,0 +1,69 @@
+import { Contract, JsonRpcProvider, Wallet, formatUnits, parseUnits } from "ethers";
+import { CHAINS, type ChainId, type TokenInfo } from "./chains";
+
+const ERC20_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function decimals() view returns (uint8)",
+  "function symbol() view returns (string)",
+  "function name() view returns (string)",
+  "function transfer(address to, uint256 value) returns (bool)",
+];
+
+const providerCache = new Map<ChainId, JsonRpcProvider>();
+export function getProvider(chainId: ChainId): JsonRpcProvider {
+  let p = providerCache.get(chainId);
+  if (!p) {
+    p = new JsonRpcProvider(CHAINS[chainId].rpc, CHAINS[chainId].chainId);
+    providerCache.set(chainId, p);
+  }
+  return p;
+}
+
+export async function getNativeBalance(chainId: ChainId, address: string) {
+  const p = getProvider(chainId);
+  const bal = await p.getBalance(address);
+  return { raw: bal, formatted: formatUnits(bal, 18) };
+}
+
+export async function getTokenBalance(chainId: ChainId, token: TokenInfo, address: string) {
+  const p = getProvider(chainId);
+  const c = new Contract(token.address, ERC20_ABI, p);
+  const bal: bigint = await c.balanceOf(address);
+  return { raw: bal, formatted: formatUnits(bal, token.decimals) };
+}
+
+export async function fetchTokenMeta(chainId: ChainId, contractAddress: string): Promise<TokenInfo> {
+  const p = getProvider(chainId);
+  const c = new Contract(contractAddress, ERC20_ABI, p);
+  const [symbol, name, decimals] = await Promise.all([c.symbol(), c.name(), c.decimals()]);
+  return { symbol, name, address: contractAddress, decimals: Number(decimals) };
+}
+
+export async function sendNative(opts: {
+  chainId: ChainId;
+  privateKey: string;
+  to: string;
+  amount: string; // human-readable, e.g. "0.01"
+}) {
+  const p = getProvider(opts.chainId);
+  const wallet = new Wallet(opts.privateKey, p);
+  const tx = await wallet.sendTransaction({
+    to: opts.to,
+    value: parseUnits(opts.amount, 18),
+  });
+  return tx;
+}
+
+export async function sendToken(opts: {
+  chainId: ChainId;
+  privateKey: string;
+  token: TokenInfo;
+  to: string;
+  amount: string;
+}) {
+  const p = getProvider(opts.chainId);
+  const wallet = new Wallet(opts.privateKey, p);
+  const c = new Contract(opts.token.address, ERC20_ABI, wallet);
+  const tx = await c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals));
+  return tx;
+}
