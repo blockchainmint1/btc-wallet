@@ -6,6 +6,7 @@ export type ChainInfo = {
   chainId: number;
   symbol: string;
   rpc: string;
+  rpcs: string[];
   explorer: string;
   tokens: TokenInfo[];
 };
