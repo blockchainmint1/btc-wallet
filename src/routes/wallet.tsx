@@ -46,12 +46,16 @@ function WalletPage() {
 
   if (!secret) return null;
 
-  const isHd = secret.kind === "mnemonic";
+  const isHd = secret.kind === "mnemonic" || secret.kind === "ledger";
+  const isLedger = secret.kind === "ledger";
   const chain = CHAINS[selectedChain];
 
   const addresses = useMemo(() => {
     if (secret.kind === "mnemonic") {
       return deriveAddresses(secret.value, addressCount, 0);
+    }
+    if (secret.kind === "ledger") {
+      return deriveAddressesFromXpub(secret.value, addressCount, 0);
     }
     const addr = new EthWallet(secret.value).address;
     return [{ index: 0, address: addr, path: "imported" }];
@@ -62,13 +66,15 @@ function WalletPage() {
 
   const privateKey = useMemo(() => {
     if (secret.kind === "mnemonic") return derivePrivateKey(secret.value, effectiveIndex);
-    return secret.value;
+    if (secret.kind === "privkey") return secret.value;
+    return null; // ledger: no private key available
   }, [secret, effectiveIndex]);
 
-  const xpub = useMemo(
-    () => (secret.kind === "mnemonic" ? xpubFromMnemonic(secret.value) : null),
-    [secret],
-  );
+  const xpub = useMemo(() => {
+    if (secret.kind === "mnemonic") return xpubFromMnemonic(secret.value);
+    if (secret.kind === "ledger") return secret.value;
+    return null;
+  }, [secret]);
 
   function doLock() {
     lock();
