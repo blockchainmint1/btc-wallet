@@ -89,7 +89,8 @@ function WalletPage() {
           <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
             <span className="inline-block h-2 w-2 bg-primary" />
             VAULT
-            {!isHd && <span className="ml-2 rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
+            {isLedger && <span className="ml-2 rounded border border-primary px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">Ledger</span>}
+            {secret.kind === "privkey" && <span className="ml-2 rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
           </div>
           <div className="flex items-center gap-2">
             <Select value={selectedChain} onValueChange={(v) => setChain(v as ChainId)}>
