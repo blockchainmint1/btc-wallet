@@ -1,4 +1,5 @@
 import { Contract, FallbackProvider, JsonRpcProvider, Wallet, formatUnits, parseUnits } from "ethers";
+export { formatUnits };
 import { CHAINS, type ChainId, type TokenInfo } from "./chains";
 
 const ERC20_ABI = [
@@ -73,4 +74,22 @@ export async function sendToken(opts: {
   const c = new Contract(opts.token.address, ERC20_ABI, wallet);
   const tx = await c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals));
   return tx;
+}
+
+/** Estimate the max native amount that can be swept (balance minus gas cost). */
+export async function estimateNativeSweep(chainId: ChainId, from: string) {
+  const p = getProvider(chainId);
+  const [bal, fee] = await Promise.all([p.getBalance(from), p.getFeeData()]);
+  const gasLimit = 21000n;
+  const maxFee = fee.maxFeePerGas ?? fee.gasPrice ?? 0n;
+  const cost = gasLimit * maxFee;
+  const sendable = bal > cost ? bal - cost : 0n;
+  return {
+    balance: bal,
+    cost,
+    sendable,
+    formattedBalance: formatUnits(bal, 18),
+    formattedCost: formatUnits(cost, 18),
+    formattedSendable: formatUnits(sendable, 18),
+  };
 }
