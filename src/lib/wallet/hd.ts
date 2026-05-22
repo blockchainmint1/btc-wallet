@@ -31,12 +31,17 @@ export function xpubFromMnemonic(m: string): string {
   return accountNode(m).publicExtendedKey;
 }
 
+function toHex(bytes: Uint8Array): string {
+  let s = "0x";
+  for (let i = 0; i < bytes.length; i++) s += bytes[i].toString(16).padStart(2, "0");
+  return s;
+}
+
 /** Derive nth receiving address: m/44'/60'/0'/0/n */
 export function deriveAddress(m: string, index: number): { address: string; path: string } {
   const node = accountNode(m).deriveChild(0).deriveChild(index);
   if (!node.publicKey) throw new Error("no pubkey");
-  // computeAddress accepts compressed/uncompressed public key hex
-  const addr = computeAddress("0x" + Buffer.from(node.publicKey).toString("hex"));
+  const addr = computeAddress(toHex(node.publicKey));
   return { address: getAddress(addr), path: `${ETH_ACCOUNT_PATH}/0/${index}` };
 }
 
@@ -44,7 +49,7 @@ export function deriveAddress(m: string, index: number): { address: string; path
 export function derivePrivateKey(m: string, index: number): string {
   const node = accountNode(m).deriveChild(0).deriveChild(index);
   if (!node.privateKey) throw new Error("no privkey");
-  return "0x" + Buffer.from(node.privateKey).toString("hex");
+  return toHex(node.privateKey);
 }
 
 export function deriveAddresses(m: string, count: number, offset = 0) {
