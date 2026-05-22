@@ -1,0 +1,264 @@
+// Ledger hardware wallet integration (WebHID).
+// Reads ETH account xpub from device, derives addresses, and signs transactions.
+import Eth, { ledgerService } from "@ledgerhq/hw-app-eth";
+import TransportWebHID from "@ledgerhq/hw-transport-webhid";
+import type Transport from "@ledgerhq/hw-transport";
+import { secp256k1 } from "@noble/curves/secp256k1";
+import { sha256 } from "@noble/hashes/sha2";
+import { ripemd160 } from "@noble/hashes/legacy";
+import { base58 } from "@scure/base";
+import { HDKey } from "@scure/bip32";
+import {
+  Contract,
+  Transaction,
+  computeAddress,
+  getAddress,
+  hexlify,
+  parseUnits,
+  type JsonRpcProvider,
+  type FallbackProvider,
+} from "ethers";
+import type { ChainId, TokenInfo } from "./chains";
+import { CHAINS } from "./chains";
+import { getProvider } from "./rpc";
+
+export const LEDGER_ACCOUNT_PATH = "44'/60'/0'";
+export const LEDGER_PARENT_PATH = "44'/60'";
+
+const ERC20_TRANSFER_ABI = [
+  "function transfer(address to, uint256 value) returns (bool)",
+];
+
+// ---------- utilities ----------
+
+function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.startsWith("0x") ? hex.slice(2) : hex;
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.substr(i * 2, 2), 16);
+  return out;
+}
+
+function compressPubkey(uncompressedHex: string): Uint8Array {
+  const clean = uncompressedHex.startsWith("0x") ? uncompressedHex.slice(2) : uncompressedHex;
+  return secp256k1.Point.fromHex(clean).toBytes(true);
+}
+
+function hash160(data: Uint8Array): Uint8Array {
+  return ripemd160(sha256(data));
+}
+
+function base58check(payload: Uint8Array): string {
+  const checksum = sha256(sha256(payload)).slice(0, 4);
+  const full = new Uint8Array(payload.length + 4);
+  full.set(payload);
+  full.set(checksum, payload.length);
+  return base58.encode(full);
+}
+
+function serializeXpub(opts: {
+  depth: number;
+  parentFingerprint: Uint8Array;
+  childNumber: number;
+  chainCode: Uint8Array;
+  publicKey: Uint8Array;
+}): string {
+  const buf = new Uint8Array(78);
+  // version: 0x0488B21E (xpub)
+  buf[0] = 0x04; buf[1] = 0x88; buf[2] = 0xb2; buf[3] = 0x1e;
+  buf[4] = opts.depth;
+  buf.set(opts.parentFingerprint, 5);
+  buf[9] = (opts.childNumber >>> 24) & 0xff;
+  buf[10] = (opts.childNumber >>> 16) & 0xff;
+  buf[11] = (opts.childNumber >>> 8) & 0xff;
+  buf[12] = opts.childNumber & 0xff;
+  buf.set(opts.chainCode, 13);
+  buf.set(opts.publicKey, 45);
+  return base58check(buf);
+}
+
+// ---------- connection ----------
+
+export type LedgerConnection = {
+  transport: Transport;
+  eth: Eth;
+};
+
+export async function isLedgerSupported(): Promise<boolean> {
+  try {
+    return await TransportWebHID.isSupported();
+  } catch {
+    return false;
+  }
+}
+
+let openConnection: LedgerConnection | null = null;
+
+export async function connectLedger(): Promise<LedgerConnection> {
+  if (openConnection) {
+    try {
+      // Probe to ensure still alive
+      await (openConnection.eth as Eth).getAppConfiguration();
+      return openConnection;
+    } catch {
+      try { await openConnection.transport.close(); } catch { /* noop */ }
+      openConnection = null;
+    }
+  }
+  const transport = await TransportWebHID.create();
+  const eth = new Eth(transport);
+  openConnection = { transport, eth };
+  return openConnection;
+}
+
+export async function disconnectLedger() {
+  if (openConnection) {
+    try { await openConnection.transport.close(); } catch { /* noop */ }
+    openConnection = null;
+  }
+}
+
+// ---------- xpub & addresses ----------
+
+export async function getLedgerAccountXpub(eth: Eth): Promise<string> {
+  // Parent (m/44'/60') for fingerprint
+  const parent = await eth.getAddress(LEDGER_PARENT_PATH, false, true);
+  const parentPub = compressPubkey(parent.publicKey);
+  const parentFingerprint = hash160(parentPub).slice(0, 4);
+
+  // Account (m/44'/60'/0')
+  const account = await eth.getAddress(LEDGER_ACCOUNT_PATH, false, true);
+  if (!account.chainCode) throw new Error("Ledger did not return chain code");
+  const accountPub = compressPubkey(account.publicKey);
+  const chainCode = hexToBytes(account.chainCode);
+
+  return serializeXpub({
+    depth: 3,
+    parentFingerprint,
+    childNumber: 0x80000000, // hardened 0 (account 0')
+    chainCode,
+    publicKey: accountPub,
+  });
+}
+
+/** Derive nth receiving address from the account xpub (no device needed). */
+export function deriveAddressFromXpub(xpub: string, index: number) {
+  const node = HDKey.fromExtendedKey(xpub).deriveChild(0).deriveChild(index);
+  if (!node.publicKey) throw new Error("no pubkey");
+  // computeAddress accepts compressed pubkey hex
+  const addr = computeAddress("0x" + Array.from(node.publicKey).map(b => b.toString(16).padStart(2, "0")).join(""));
+  return { address: getAddress(addr), path: `m/44'/60'/0'/0/${index}`, index };
+}
+
+export function deriveAddressesFromXpub(xpub: string, count: number, offset = 0) {
+  const out: { address: string; path: string; index: number }[] = [];
+  for (let i = 0; i < count; i++) out.push(deriveAddressFromXpub(xpub, offset + i));
+  return out;
+}
+
+// ---------- signing ----------
+
+async function buildTx(opts: {
+  provider: JsonRpcProvider | FallbackProvider;
+  chainId: number;
+  from: string;
+  to: string;
+  value: bigint;
+  data: string;
+}): Promise<Transaction> {
+  const [nonce, feeData, gasLimit] = await Promise.all([
+    opts.provider.getTransactionCount(opts.from),
+    opts.provider.getFeeData(),
+    opts.provider.estimateGas({ from: opts.from, to: opts.to, value: opts.value, data: opts.data }),
+  ]);
+  const tx = Transaction.from({
+    to: opts.to,
+    value: opts.value,
+    data: opts.data,
+    chainId: opts.chainId,
+    nonce,
+    type: 2,
+    maxFeePerGas: feeData.maxFeePerGas ?? undefined,
+    maxPriorityFeePerGas: feeData.maxPriorityFeePerGas ?? undefined,
+    gasLimit,
+  });
+  return tx;
+}
+
+export async function ledgerSendNative(opts: {
+  eth: Eth;
+  index: number;
+  chainId: ChainId;
+  to: string;
+  amount: string;
+}) {
+  const chain = CHAINS[opts.chainId];
+  const provider = getProvider(opts.chainId);
+  const path = `44'/60'/0'/0/${opts.index}`;
+  const { address: from } = await opts.eth.getAddress(path, false, false);
+  const tx = await buildTx({
+    provider,
+    chainId: chain.chainId,
+    from,
+    to: opts.to,
+    value: parseUnits(opts.amount, 18),
+    data: "0x",
+  });
+  return signAndBroadcast(opts.eth, path, tx, provider);
+}
+
+export async function ledgerSendToken(opts: {
+  eth: Eth;
+  index: number;
+  chainId: ChainId;
+  token: TokenInfo;
+  to: string;
+  amount: string;
+}) {
+  const chain = CHAINS[opts.chainId];
+  const provider = getProvider(opts.chainId);
+  const path = `44'/60'/0'/0/${opts.index}`;
+  const { address: from } = await opts.eth.getAddress(path, false, false);
+  const iface = new Contract(opts.token.address, ERC20_TRANSFER_ABI).interface;
+  const data = iface.encodeFunctionData("transfer", [
+    opts.to,
+    parseUnits(opts.amount, opts.token.decimals),
+  ]);
+  const tx = await buildTx({
+    provider,
+    chainId: chain.chainId,
+    from,
+    to: opts.token.address,
+    value: 0n,
+    data,
+  });
+  return signAndBroadcast(opts.eth, path, tx, provider);
+}
+
+async function signAndBroadcast(
+  eth: Eth,
+  path: string,
+  tx: Transaction,
+  provider: JsonRpcProvider | FallbackProvider,
+) {
+  const unsignedHex = tx.unsignedSerialized.slice(2); // strip 0x for Ledger
+  let resolution = null;
+  try {
+    resolution = await ledgerService.resolveTransaction(unsignedHex, {}, {});
+  } catch {
+    // Ignore — device will require blind signing
+  }
+  const sig = await eth.signTransaction(path, unsignedHex, resolution);
+  // EIP-1559: yParity is 0/1
+  const vNum = parseInt(sig.v, 16);
+  tx.signature = {
+    r: "0x" + sig.r,
+    s: "0x" + sig.s,
+    v: vNum,
+    yParity: (vNum & 1) as 0 | 1,
+    networkV: null,
+  } as never;
+  const raw = tx.serialized;
+  // Ensure raw is hex-encoded (some ethers versions return non-prefixed)
+  const broadcastTx = raw.startsWith("0x") ? raw : hexlify(raw);
+  return provider.broadcastTransaction(broadcastTx);
+}
