@@ -540,7 +540,6 @@ function ScanPanel({
           return;
         }
       } else {
-        amount = asset.formatted ? "" : "";
         const found = row.tokens.find((t) => t.token.address === asset.address);
         if (!found) throw new Error("Token balance missing");
         amount = found.formatted;
