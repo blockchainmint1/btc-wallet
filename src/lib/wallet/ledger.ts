@@ -1,8 +1,24 @@
 // Ledger hardware wallet integration (WebHID).
 // Reads ETH account xpub from device, derives addresses, and signs transactions.
-import Eth, { ledgerService } from "@ledgerhq/hw-app-eth";
-import TransportWebHID from "@ledgerhq/hw-transport-webhid";
+import type EthType from "@ledgerhq/hw-app-eth";
 import type Transport from "@ledgerhq/hw-transport";
+
+// Runtime imports are dynamic so this module is safe to load during SSR
+// (the Ledger libs touch `window`/`navigator` at module init).
+async function loadLedger() {
+  const [eth, hid] = await Promise.all([
+    import("@ledgerhq/hw-app-eth"),
+    import("@ledgerhq/hw-transport-webhid"),
+  ]);
+  return {
+    Eth: (eth.default ?? (eth as unknown as { default: typeof EthType }).default) as typeof EthType,
+    ledgerService: eth.ledgerService,
+    TransportWebHID: (hid.default ?? (hid as unknown as { default: unknown }).default) as {
+      isSupported: () => Promise<boolean>;
+      create: () => Promise<Transport>;
+    },
+  };
+}
 
 import { sha256 } from "@noble/hashes/sha2.js";
 import { ripemd160 } from "@noble/hashes/legacy.js";
@@ -93,11 +109,13 @@ function serializeXpub(opts: {
 
 export type LedgerConnection = {
   transport: Transport;
-  eth: Eth;
+  eth: EthType;
 };
 
 export async function isLedgerSupported(): Promise<boolean> {
+  if (typeof navigator === "undefined" || !("hid" in navigator)) return false;
   try {
+    const { TransportWebHID } = await loadLedger();
     return await TransportWebHID.isSupported();
   } catch {
     return false;
@@ -109,14 +127,14 @@ let openConnection: LedgerConnection | null = null;
 export async function connectLedger(): Promise<LedgerConnection> {
   if (openConnection) {
     try {
-      // Probe to ensure still alive
-      await (openConnection.eth as Eth).getAppConfiguration();
+      await openConnection.eth.getAppConfiguration();
       return openConnection;
     } catch {
       try { await openConnection.transport.close(); } catch { /* noop */ }
       openConnection = null;
     }
   }
+  const { Eth, TransportWebHID } = await loadLedger();
   const transport = await TransportWebHID.create();
   const eth = new Eth(transport);
   openConnection = { transport, eth };
@@ -132,7 +150,7 @@ export async function disconnectLedger() {
 
 // ---------- xpub & addresses ----------
 
-export async function getLedgerAccountXpub(eth: Eth): Promise<string> {
+export async function getLedgerAccountXpub(eth: EthType): Promise<string> {
   // Parent (m/44'/60') for fingerprint
   const parent = await eth.getAddress(LEDGER_PARENT_PATH, false, true);
   const parentPub = compressPubkey(parent.publicKey);
@@ -198,7 +216,7 @@ async function buildTx(opts: {
 }
 
 export async function ledgerSendNative(opts: {
-  eth: Eth;
+  eth: EthType;
   index: number;
   chainId: ChainId;
   to: string;
@@ -220,7 +238,7 @@ export async function ledgerSendNative(opts: {
 }
 
 export async function ledgerSendToken(opts: {
-  eth: Eth;
+  eth: EthType;
   index: number;
   chainId: ChainId;
   token: TokenInfo;
@@ -248,7 +266,7 @@ export async function ledgerSendToken(opts: {
 }
 
 async function signAndBroadcast(
-  eth: Eth,
+  eth: EthType,
   path: string,
   tx: Transaction,
   provider: JsonRpcProvider | FallbackProvider,
@@ -256,6 +274,7 @@ async function signAndBroadcast(
   const unsignedHex = tx.unsignedSerialized.slice(2); // strip 0x for Ledger
   let resolution = null;
   try {
+    const { ledgerService } = await loadLedger();
     resolution = await ledgerService.resolveTransaction(unsignedHex, {}, {});
   } catch {
     // Ignore — device will require blind signing
