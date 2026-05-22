@@ -12,6 +12,12 @@ import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
 import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/wallet/hd";
+import {
+  connectLedger,
+  deriveAddressesFromXpub,
+  ledgerSendNative,
+  ledgerSendToken,
+} from "@/lib/wallet/ledger";
 import { fetchTokenMeta, getNativeBalance, getTokenBalance, sendNative, sendToken } from "@/lib/wallet/rpc";
 import { useWalletStore } from "@/lib/wallet/store";
 
