@@ -109,7 +109,7 @@ function serializeXpub(opts: {
 
 export type LedgerConnection = {
   transport: Transport;
-  eth: EthTypeType;
+  eth: EthType;
 };
 
 export async function isLedgerSupported(): Promise<boolean> {
