@@ -1,8 +1,24 @@
 // Ledger hardware wallet integration (WebHID).
 // Reads ETH account xpub from device, derives addresses, and signs transactions.
-import Eth, { ledgerService } from "@ledgerhq/hw-app-eth";
-import TransportWebHID from "@ledgerhq/hw-transport-webhid";
+import type EthType from "@ledgerhq/hw-app-eth";
 import type Transport from "@ledgerhq/hw-transport";
+
+// Runtime imports are dynamic so this module is safe to load during SSR
+// (the Ledger libs touch `window`/`navigator` at module init).
+async function loadLedger() {
+  const [eth, hid] = await Promise.all([
+    import("@ledgerhq/hw-app-eth"),
+    import("@ledgerhq/hw-transport-webhid"),
+  ]);
+  return {
+    Eth: (eth.default ?? (eth as unknown as { default: typeof EthType }).default) as typeof EthType,
+    ledgerService: eth.ledgerService,
+    TransportWebHID: (hid.default ?? (hid as unknown as { default: unknown }).default) as {
+      isSupported: () => Promise<boolean>;
+      create: () => Promise<Transport>;
+    },
+  };
+}
 
 import { sha256 } from "@noble/hashes/sha2.js";
 import { ripemd160 } from "@noble/hashes/legacy.js";
