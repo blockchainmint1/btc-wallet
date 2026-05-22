@@ -24,7 +24,13 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Ethereum",
     chainId: 1,
     symbol: "ETH",
-    rpc: "https://eth.llamarpc.com",
+    rpc: "https://ethereum-rpc.publicnode.com",
+    rpcs: [
+      "https://ethereum-rpc.publicnode.com",
+      "https://eth.llamarpc.com",
+      "https://cloudflare-eth.com",
+      "https://rpc.ankr.com/eth",
+    ],
     explorer: "https://etherscan.io",
     tokens: [
       { symbol: "USDC", name: "USD Coin", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
