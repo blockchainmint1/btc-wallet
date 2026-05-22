@@ -109,7 +109,7 @@ function serializeXpub(opts: {
 
 export type LedgerConnection = {
   transport: Transport;
-  eth: EthType;
+  eth: EthTypeType;
 };
 
 export async function isLedgerSupported(): Promise<boolean> {
@@ -150,7 +150,7 @@ export async function disconnectLedger() {
 
 // ---------- xpub & addresses ----------
 
-export async function getLedgerAccountXpub(eth: Eth): Promise<string> {
+export async function getLedgerAccountXpub(eth: EthType): Promise<string> {
   // Parent (m/44'/60') for fingerprint
   const parent = await eth.getAddress(LEDGER_PARENT_PATH, false, true);
   const parentPub = compressPubkey(parent.publicKey);
@@ -216,7 +216,7 @@ async function buildTx(opts: {
 }
 
 export async function ledgerSendNative(opts: {
-  eth: Eth;
+  eth: EthType;
   index: number;
   chainId: ChainId;
   to: string;
@@ -238,7 +238,7 @@ export async function ledgerSendNative(opts: {
 }
 
 export async function ledgerSendToken(opts: {
-  eth: Eth;
+  eth: EthType;
   index: number;
   chainId: ChainId;
   token: TokenInfo;
@@ -266,7 +266,7 @@ export async function ledgerSendToken(opts: {
 }
 
 async function signAndBroadcast(
-  eth: Eth,
+  eth: EthType,
   path: string,
   tx: Transaction,
   provider: JsonRpcProvider | FallbackProvider,
