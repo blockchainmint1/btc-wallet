@@ -3,7 +3,8 @@ import type { ChainId } from "./chains";
 
 export type Secret =
   | { kind: "mnemonic"; value: string }
-  | { kind: "privkey"; value: string };
+  | { kind: "privkey"; value: string }
+  | { kind: "ledger"; value: string }; // value = account xpub
 
 type WalletState = {
   secret: Secret | null;
