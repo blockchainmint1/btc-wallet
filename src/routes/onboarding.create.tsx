@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { encryptString } from "@/lib/wallet/crypto";
+import { serializeSecret } from "@/lib/wallet/secret";
 import { newMnemonic } from "@/lib/wallet/hd";
 import { saveEncryptedSeed } from "@/lib/wallet/storage";
 import { useWalletStore } from "@/lib/wallet/store";
@@ -41,9 +42,10 @@ function CreatePage() {
     if (password !== password2) return setErr("Passwords don't match");
     setSaving(true);
     try {
-      const blob = await encryptString(mnemonic, password);
+      const secret = { kind: "mnemonic" as const, value: mnemonic };
+      const blob = await encryptString(serializeSecret(secret), password);
       saveEncryptedSeed(blob);
-      unlock(mnemonic);
+      unlock(secret);
       navigate({ to: "/wallet" });
     } catch (e) {
       setErr((e as Error).message);

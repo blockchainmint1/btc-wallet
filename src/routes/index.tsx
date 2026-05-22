@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { decryptString } from "@/lib/wallet/crypto";
+import { deserializeSecret } from "@/lib/wallet/secret";
 import { loadEncryptedSeed } from "@/lib/wallet/storage";
 import { useWalletStore } from "@/lib/wallet/store";
 
@@ -39,8 +40,8 @@ function Home() {
     try {
       const blob = loadEncryptedSeed();
       if (!blob) throw new Error("No wallet found");
-      const mnemonic = await decryptString(blob, password);
-      unlock(mnemonic);
+      const plaintext = await decryptString(blob, password);
+      unlock(deserializeSecret(plaintext));
       navigate({ to: "/wallet" });
     } catch {
       setErr("Wrong password");
