@@ -40,7 +40,20 @@ function hexToBytes(hex: string): Uint8Array {
 
 function compressPubkey(uncompressedHex: string): Uint8Array {
   const clean = uncompressedHex.startsWith("0x") ? uncompressedHex.slice(2) : uncompressedHex;
-  return secp256k1.Point.fromHex(clean).toBytes(true);
+  const bytes = hexToBytes(clean);
+  // Already compressed
+  if (bytes.length === 33 && (bytes[0] === 0x02 || bytes[0] === 0x03)) return bytes;
+  // Uncompressed: 0x04 || X(32) || Y(32)
+  if (bytes.length !== 65 || bytes[0] !== 0x04) {
+    throw new Error(`Unexpected pubkey format (length ${bytes.length})`);
+  }
+  const x = bytes.slice(1, 33);
+  const yLastByte = bytes[64];
+  const prefix = (yLastByte & 1) === 0 ? 0x02 : 0x03;
+  const out = new Uint8Array(33);
+  out[0] = prefix;
+  out.set(x, 1);
+  return out;
 }
 
 function hash160(data: Uint8Array): Uint8Array {
