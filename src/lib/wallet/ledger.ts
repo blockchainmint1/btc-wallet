@@ -109,11 +109,13 @@ function serializeXpub(opts: {
 
 export type LedgerConnection = {
   transport: Transport;
-  eth: Eth;
+  eth: EthType;
 };
 
 export async function isLedgerSupported(): Promise<boolean> {
+  if (typeof navigator === "undefined" || !("hid" in navigator)) return false;
   try {
+    const { TransportWebHID } = await loadLedger();
     return await TransportWebHID.isSupported();
   } catch {
     return false;
@@ -125,14 +127,14 @@ let openConnection: LedgerConnection | null = null;
 export async function connectLedger(): Promise<LedgerConnection> {
   if (openConnection) {
     try {
-      // Probe to ensure still alive
-      await (openConnection.eth as Eth).getAppConfiguration();
+      await openConnection.eth.getAppConfiguration();
       return openConnection;
     } catch {
       try { await openConnection.transport.close(); } catch { /* noop */ }
       openConnection = null;
     }
   }
+  const { Eth, TransportWebHID } = await loadLedger();
   const transport = await TransportWebHID.create();
   const eth = new Eth(transport);
   openConnection = { transport, eth };
