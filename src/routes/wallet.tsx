@@ -189,7 +189,7 @@ function WalletPage() {
                   <Card className="mt-4 p-6">
                     <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">xpub unavailable</div>
                     <p className="mt-3 text-sm text-muted-foreground">
-                      This wallet was imported from a single private key. An xpub (BIP32 extended public key) only exists for HD wallets created from a BIP39 mnemonic. Import a mnemonic instead to reveal an xpub.
+                      A BIP32 extended public key only exists for HD wallets (mnemonic or hardware). This wallet was imported from a single private key, so there's no parent chain code to extend.
                     </p>
                   </Card>
                 )}
