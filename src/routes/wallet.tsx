@@ -173,6 +173,7 @@ function WalletPage() {
                 <TabsTrigger value="balances">Balances</TabsTrigger>
                 <TabsTrigger value="receive">Receive</TabsTrigger>
                 <TabsTrigger value="send">Send</TabsTrigger>
+                {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
                 <TabsTrigger value="xpub">xpub</TabsTrigger>
               </TabsList>
 
@@ -190,6 +191,15 @@ function WalletPage() {
                   ledgerIndex={isLedger ? effectiveIndex : null}
                 />
               </TabsContent>
+              {isHd && (
+                <TabsContent value="scan">
+                  <ScanPanel
+                    chainId={selectedChain}
+                    secret={secret}
+                    defaultDestination={addresses[0].address}
+                  />
+                </TabsContent>
+              )}
               <TabsContent value="xpub">
                 {xpub ? (
                   <XpubPanel xpub={xpub} />
