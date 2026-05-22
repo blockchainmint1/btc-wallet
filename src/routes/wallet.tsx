@@ -439,3 +439,228 @@ function XpubPanel({ xpub }: { xpub: string }) {
     </Card>
   );
 }
+
+type ScanRow = {
+  index: number;
+  address: string;
+  native: { raw: bigint; formatted: string };
+  tokens: { token: TokenInfo; raw: bigint; formatted: string }[];
+};
+
+function ScanPanel({
+  chainId,
+  secret,
+  defaultDestination,
+}: {
+  chainId: ChainId;
+  secret: Secret;
+  defaultDestination: string;
+}) {
+  const chain = CHAINS[chainId];
+  const isLedger = secret.kind === "ledger";
+  const [scanCount, setScanCount] = useState(20);
+  const [scanning, setScanning] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [rows, setRows] = useState<ScanRow[]>([]);
+  const [destination, setDestination] = useState(defaultDestination);
+  const [sweepingKey, setSweepingKey] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+
+  const addresses = useMemo(() => {
+    if (secret.kind === "mnemonic") return deriveAddresses(secret.value, scanCount, 0);
+    if (secret.kind === "ledger") return deriveAddressesFromXpub(secret.value, scanCount, 0);
+    return [];
+  }, [secret, scanCount]);
+
+  async function scan() {
+    setScanning(true);
+    setRows([]);
+    setProgress(0);
+    try {
+      const found: ScanRow[] = [];
+      // Scan with small concurrency to avoid hammering RPCs
+      const concurrency = 4;
+      let i = 0;
+      async function worker() {
+        while (i < addresses.length) {
+          const a = addresses[i++];
+          try {
+            const [n, ...tb] = await Promise.all([
+              getNativeBalance(chainId, a.address),
+              ...chain.tokens.map((t) =>
+                getTokenBalance(chainId, t, a.address).catch(() => ({ raw: 0n, formatted: "0" })),
+              ),
+            ]);
+            const tokens = chain.tokens
+              .map((t, k) => ({ token: t, raw: tb[k].raw, formatted: tb[k].formatted }))
+              .filter((x) => x.raw > 0n);
+            if (n.raw > 0n || tokens.length > 0) {
+              found.push({ index: a.index, address: a.address, native: n, tokens });
+              setRows([...found].sort((x, y) => x.index - y.index));
+            }
+          } catch {
+            /* skip */
+          }
+          setProgress((p) => p + 1);
+        }
+      }
+      await Promise.all(Array.from({ length: concurrency }, worker));
+      if (found.length === 0) toast.info("No balances found in scanned range");
+      else toast.success(`Found ${found.length} address${found.length === 1 ? "" : "es"} with balance`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  async function sweep(row: ScanRow, asset: "native" | TokenInfo) {
+    if (!/^0x[a-fA-F0-9]{40}$/.test(destination.trim())) {
+      toast.error("Set a valid destination address first");
+      return;
+    }
+    if (destination.trim().toLowerCase() === row.address.toLowerCase()) {
+      toast.error("Destination is the same as source");
+      return;
+    }
+    const key = `${row.index}-${asset === "native" ? "native" : asset.address}`;
+    setSweepingKey(key);
+    setStatus("");
+    try {
+      let amount: string;
+      if (asset === "native") {
+        setStatus("Estimating gas…");
+        const est = await estimateNativeSweep(chainId, row.address);
+        if (est.sendable <= 0n) {
+          throw new Error(`Balance too low to cover gas (need ~${est.formattedCost} ${chain.symbol})`);
+        }
+        amount = est.formattedSendable;
+        if (!confirm(`Sweep ${amount} ${chain.symbol} (after ~${est.formattedCost} gas) from #${row.index} ${row.address} → ${destination}?`)) {
+          setSweepingKey(null);
+          return;
+        }
+      } else {
+        amount = asset.formatted ? "" : "";
+        const found = row.tokens.find((t) => t.token.address === asset.address);
+        if (!found) throw new Error("Token balance missing");
+        amount = found.formatted;
+        if (!confirm(`Sweep ${amount} ${asset.symbol} from #${row.index} ${row.address} → ${destination}? (gas paid in ${chain.symbol})`)) {
+          setSweepingKey(null);
+          return;
+        }
+      }
+
+      let tx;
+      if (secret.kind === "ledger") {
+        setStatus("Awaiting Ledger confirmation…");
+        const { eth } = await connectLedger();
+        tx = asset === "native"
+          ? await ledgerSendNative({ eth, index: row.index, chainId, to: destination.trim(), amount })
+          : await ledgerSendToken({ eth, index: row.index, chainId, token: asset, to: destination.trim(), amount });
+      } else if (secret.kind === "mnemonic") {
+        const pk = derivePrivateKey(secret.value, row.index);
+        setStatus("Signing & broadcasting…");
+        tx = asset === "native"
+          ? await sendNative({ chainId, privateKey: pk, to: destination.trim(), amount })
+          : await sendToken({ chainId, privateKey: pk, token: asset, to: destination.trim(), amount });
+      } else {
+        throw new Error("Imported single-key wallets cannot sweep multiple addresses");
+      }
+      toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
+      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSweepingKey(null);
+      setStatus("");
+    }
+  }
+
+  return (
+    <Card className="mt-4 p-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Scan addresses on {chain.name}</div>
+          <p className="mt-1 text-xs text-muted-foreground">Checks derived addresses 0…{scanCount - 1} for native & known token balances.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Input
+            type="number"
+            min={1}
+            max={200}
+            value={scanCount}
+            onChange={(e) => setScanCount(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
+            className="w-20 font-mono"
+          />
+          <Button onClick={scan} disabled={scanning} className="font-mono">
+            {scanning ? `Scanning ${progress}/${addresses.length}…` : "Scan"}
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-6">
+        <Label className="font-mono text-xs uppercase tracking-widest">Sweep destination</Label>
+        <div className="mt-2 flex gap-2">
+          <Input className="font-mono" placeholder="0x… destination address" value={destination} onChange={(e) => setDestination(e.target.value)} />
+          <Button variant="outline" onClick={() => setDestination(defaultDestination)} className="font-mono whitespace-nowrap">Use #0</Button>
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          {isLedger
+            ? "Each sweep will prompt your Ledger device. Sweep native last — token sweeps need native gas at the source."
+            : "Sweep native last — token sweeps need native gas at the source address."}
+        </p>
+      </div>
+
+      {rows.length > 0 && (
+        <div className="mt-6 space-y-3">
+          {rows.map((row) => (
+            <div key={row.index} className="rounded border border-border p-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-mono text-xs text-muted-foreground">#{row.index} · {shorten(row.address)}</div>
+                <Button size="sm" variant="ghost" onClick={() => copy(row.address, "Address copied")} className="font-mono text-xs">Copy</Button>
+              </div>
+              <div className="mt-3 space-y-2">
+                {row.native.raw > 0n && (
+                  <div className="flex items-center justify-between gap-2 rounded bg-muted/30 px-3 py-2">
+                    <div>
+                      <div className="font-mono text-sm">{row.native.formatted} {chain.symbol}</div>
+                      <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Native</div>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => sweep(row, "native")}
+                      disabled={sweepingKey !== null}
+                      className="font-mono"
+                    >
+                      {sweepingKey === `${row.index}-native` ? "…" : "Sweep"}
+                    </Button>
+                  </div>
+                )}
+                {row.tokens.map((t) => (
+                  <div key={t.token.address} className="flex items-center justify-between gap-2 rounded border border-border px-3 py-2">
+                    <div>
+                      <div className="font-mono text-sm">{t.formatted} {t.token.symbol}</div>
+                      <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">{t.token.name}</div>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => sweep(row, t.token)}
+                      disabled={sweepingKey !== null}
+                      className="font-mono"
+                    >
+                      {sweepingKey === `${row.index}-${t.token.address}` ? "…" : "Sweep"}
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {sweepingKey && status && <p className="mt-3 font-mono text-xs text-muted-foreground">{status}</p>}
+    </Card>
+  );
+}
+// silence unused import warning when ledger isn't used
+void formatUnits;
