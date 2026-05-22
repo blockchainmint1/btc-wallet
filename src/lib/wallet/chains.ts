@@ -6,6 +6,7 @@ export type ChainInfo = {
   chainId: number;
   symbol: string;
   rpc: string;
+  rpcs: string[];
   explorer: string;
   tokens: TokenInfo[];
 };
@@ -23,7 +24,13 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Ethereum",
     chainId: 1,
     symbol: "ETH",
-    rpc: "https://eth.llamarpc.com",
+    rpc: "https://ethereum-rpc.publicnode.com",
+    rpcs: [
+      "https://ethereum-rpc.publicnode.com",
+      "https://eth.llamarpc.com",
+      "https://cloudflare-eth.com",
+      "https://rpc.ankr.com/eth",
+    ],
     explorer: "https://etherscan.io",
     tokens: [
       { symbol: "USDC", name: "USD Coin", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
@@ -37,7 +44,13 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "BNB Smart Chain",
     chainId: 56,
     symbol: "BNB",
-    rpc: "https://bsc-dataseed.binance.org",
+    rpc: "https://bsc-rpc.publicnode.com",
+    rpcs: [
+      "https://bsc-rpc.publicnode.com",
+      "https://binance.llamarpc.com",
+      "https://bsc-dataseed.binance.org",
+      "https://rpc.ankr.com/bsc",
+    ],
     explorer: "https://bscscan.com",
     tokens: [
       { symbol: "USDC", name: "USD Coin", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", decimals: 18 },
@@ -51,7 +64,13 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Base",
     chainId: 8453,
     symbol: "ETH",
-    rpc: "https://mainnet.base.org",
+    rpc: "https://base-rpc.publicnode.com",
+    rpcs: [
+      "https://base-rpc.publicnode.com",
+      "https://base.llamarpc.com",
+      "https://mainnet.base.org",
+      "https://rpc.ankr.com/base",
+    ],
     explorer: "https://basescan.org",
     tokens: [
       { symbol: "USDC", name: "USD Coin", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },

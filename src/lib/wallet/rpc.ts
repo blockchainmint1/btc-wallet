@@ -1,4 +1,4 @@
-import { Contract, JsonRpcProvider, Wallet, formatUnits, parseUnits } from "ethers";
+import { Contract, FallbackProvider, JsonRpcProvider, Wallet, formatUnits, parseUnits } from "ethers";
 import { CHAINS, type ChainId, type TokenInfo } from "./chains";
 
 const ERC20_ABI = [
@@ -9,11 +9,18 @@ const ERC20_ABI = [
   "function transfer(address to, uint256 value) returns (bool)",
 ];
 
-const providerCache = new Map<ChainId, JsonRpcProvider>();
-export function getProvider(chainId: ChainId): JsonRpcProvider {
+const providerCache = new Map<ChainId, FallbackProvider>();
+export function getProvider(chainId: ChainId): FallbackProvider {
   let p = providerCache.get(chainId);
   if (!p) {
-    p = new JsonRpcProvider(CHAINS[chainId].rpc, CHAINS[chainId].chainId);
+    const chain = CHAINS[chainId];
+    const providers = chain.rpcs.map((url, i) => ({
+      provider: new JsonRpcProvider(url, chain.chainId, { staticNetwork: true }),
+      priority: i + 1,
+      stallTimeout: 2000,
+      weight: 1,
+    }));
+    p = new FallbackProvider(providers, chain.chainId, { quorum: 1 });
     providerCache.set(chainId, p);
   }
   return p;
