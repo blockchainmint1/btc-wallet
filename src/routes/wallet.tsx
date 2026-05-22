@@ -179,6 +179,7 @@ function WalletPage() {
                   chainId={selectedChain}
                   privateKey={privateKey}
                   from={currentAddress}
+                  ledgerIndex={isLedger ? effectiveIndex : null}
                 />
               </TabsContent>
               <TabsContent value="xpub">
