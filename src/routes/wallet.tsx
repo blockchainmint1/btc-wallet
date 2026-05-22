@@ -302,12 +302,24 @@ function ReceivePanel({ address, chainName }: { address: string; chainName: stri
   );
 }
 
-function SendPanel({ chainId, privateKey, from }: { chainId: ChainId; privateKey: string; from: string }) {
+function SendPanel({
+  chainId,
+  privateKey,
+  from,
+  ledgerIndex,
+}: {
+  chainId: ChainId;
+  privateKey: string | null;
+  from: string;
+  ledgerIndex: number | null;
+}) {
   const chain = CHAINS[chainId];
   const [assetIdx, setAssetIdx] = useState("native");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string>("");
+  const isLedger = ledgerIndex !== null;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -315,11 +327,22 @@ function SendPanel({ chainId, privateKey, from }: { chainId: ChainId; privateKey
     if (!amount || Number(amount) <= 0) return toast.error("Enter an amount");
     if (!confirm(`Send ${amount} ${assetIdx === "native" ? chain.symbol : chain.tokens[Number(assetIdx)].symbol} from ${from} to ${to} on ${chain.name}?`)) return;
     setBusy(true);
+    setStatus("");
     try {
-      const tx =
-        assetIdx === "native"
+      let tx;
+      if (isLedger) {
+        setStatus("Connecting to Ledger…");
+        const { eth } = await connectLedger();
+        setStatus("Awaiting confirmation on device…");
+        tx = assetIdx === "native"
+          ? await ledgerSendNative({ eth, index: ledgerIndex!, chainId, to: to.trim(), amount })
+          : await ledgerSendToken({ eth, index: ledgerIndex!, chainId, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+      } else {
+        if (!privateKey) throw new Error("No signing key available");
+        tx = assetIdx === "native"
           ? await sendNative({ chainId, privateKey, to: to.trim(), amount })
           : await sendToken({ chainId, privateKey, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+      }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
       setTo("");
@@ -328,6 +351,7 @@ function SendPanel({ chainId, privateKey, from }: { chainId: ChainId; privateKey
       toast.error((e as Error).message);
     } finally {
       setBusy(false);
+      setStatus("");
     }
   }
 
