@@ -274,6 +274,7 @@ async function signAndBroadcast(
   const unsignedHex = tx.unsignedSerialized.slice(2); // strip 0x for Ledger
   let resolution = null;
   try {
+    const { ledgerService } = await loadLedger();
     resolution = await ledgerService.resolveTransaction(unsignedHex, {}, {});
   } catch {
     // Ignore — device will require blind signing
