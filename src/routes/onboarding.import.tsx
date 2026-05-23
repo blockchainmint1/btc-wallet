@@ -11,9 +11,10 @@ import { isValidMnemonic } from "@/lib/wallet/hd";
 import { normalizePrivateKey, serializeSecret } from "@/lib/wallet/secret";
 import { saveEncryptedSeed } from "@/lib/wallet/storage";
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
+import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/onboarding/import")({
-  head: () => ({ meta: [{ title: "Import wallet — Vault" }] }),
+  head: () => ({ meta: [{ title: "Import wallet — EVM Wallet" }] }),
   component: ImportPage,
 });
 
@@ -75,13 +76,16 @@ function ImportPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
-          <Link to="/" className="font-mono text-sm tracking-widest">← VAULT</Link>
+          <Link to="/" className="flex items-center gap-2 font-mono text-sm tracking-widest">
+            <span className="inline-block h-2 w-2 bg-primary" />
+            ← EVM WALLET
+          </Link>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-6 py-12">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
         <Card className="p-8">
           <h1 className="font-mono text-2xl font-bold">Import wallet</h1>
 
@@ -160,6 +164,8 @@ function ImportPage() {
           </Button>
         </Card>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

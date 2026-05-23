@@ -9,9 +9,10 @@ import { serializeSecret } from "@/lib/wallet/secret";
 import { newMnemonic } from "@/lib/wallet/hd";
 import { saveEncryptedSeed } from "@/lib/wallet/storage";
 import { useWalletStore } from "@/lib/wallet/store";
+import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/onboarding/create")({
-  head: () => ({ meta: [{ title: "Create wallet — Vault" }] }),
+  head: () => ({ meta: [{ title: "Create wallet — EVM Wallet" }] }),
   component: CreatePage,
 });
 
@@ -54,15 +55,18 @@ function CreatePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
-          <Link to="/" className="font-mono text-sm tracking-widest">← VAULT</Link>
+          <Link to="/" className="flex items-center gap-2 font-mono text-sm tracking-widest">
+            <span className="inline-block h-2 w-2 bg-primary" />
+            ← EVM WALLET
+          </Link>
           <span className="font-mono text-xs text-muted-foreground">Step {step === "warning" ? 1 : step === "reveal" ? 2 : step === "confirm" ? 3 : 4} / 4</span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-6 py-12">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
         {step === "warning" && (
           <Card className="p-8">
             <h1 className="font-mono text-2xl font-bold">Before you generate a seed</h1>
@@ -148,6 +152,8 @@ function CreatePage() {
           </Card>
         )}
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
