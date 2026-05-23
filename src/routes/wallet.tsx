@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { QrCode } from "lucide-react";
+
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
@@ -708,14 +711,30 @@ function FundGasPanel({
   const [busy, setBusy] = useState<null | "smart" | "equal">(null);
   const [status, setStatus] = useState("");
   const [sweepCost, setSweepCost] = useState<bigint | null>(null);
+  const [sourceBalance, setSourceBalance] = useState<bigint | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrReason, setQrReason] = useState<string | null>(null);
+
+  async function refreshSourceBalance() {
+    try {
+      const { raw } = await getNativeBalance(chainId, sourceAddress);
+      setSourceBalance(raw);
+      return raw;
+    } catch {
+      return null;
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
     getNativeSweepCost(chainId)
       .then((c) => { if (!cancelled) setSweepCost(c); })
       .catch(() => {});
+    refreshSourceBalance();
     return () => { cancelled = true; };
-  }, [chainId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainId, sourceAddress]);
+
 
   // Suggested per-address amount = ~1.5x a single sweep tx
   const suggested = sweepCost ? formatEther((sweepCost * 150n) / 100n) : "";
@@ -741,9 +760,21 @@ function FundGasPanel({
       return;
     }
     const total = values.reduce((a, b) => a + b, 0n);
+
+    // Balance gate — surface the QR if #0 doesn't have enough native.
+    const bal = await refreshSourceBalance();
+    if (bal !== null && bal < total) {
+      const short = formatEther(total - bal);
+      setQrReason(`#0 needs ~${short} more ${chain.symbol} — scan to top it up.`);
+      setQrOpen(true);
+      toast.error(`Insufficient balance on #0 — need ${short} more ${chain.symbol}`);
+      return;
+    }
+
     if (!confirm(
       `Send ${formatEther(total)} ${chain.symbol} total to ${recipients.length} address${recipients.length === 1 ? "" : "es"} via Disperse on ${chain.name}? (${label})`,
     )) return;
+
 
     setBusy(label === "Smart top-up" ? "smart" : "equal");
     setStatus("");
@@ -763,6 +794,8 @@ function FundGasPanel({
       }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      refreshSourceBalance();
+
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -799,12 +832,26 @@ function FundGasPanel({
           <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Fund gas · from #0</div>
           <p className="mt-1 text-xs text-muted-foreground">
             One on‑chain tx funds many addresses via the Disperse contract. Source: {shorten(sourceAddress)}
+            {sourceBalance !== null && (
+              <> · <span className="font-mono">{formatEther(sourceBalance)} {chain.symbol}</span></>
+            )}
           </p>
         </div>
-        <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-          gas/sweep ≈ {sweepCost ? formatEther(sweepCost) : "…"} {chain.symbol}
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => { setQrReason(null); setQrOpen(true); }}
+            className="font-mono"
+          >
+            <QrCode className="mr-1 h-3.5 w-3.5" /> Fund #0
+          </Button>
+          <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            gas/sweep ≈ {sweepCost ? formatEther(sweepCost) : "…"} {chain.symbol}
+          </div>
         </div>
       </div>
+
 
       {!disperseAddr && (
         <p className="mt-3 rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
@@ -897,7 +944,67 @@ function FundGasPanel({
       </div>
 
       {busy && status && <p className="mt-3 font-mono text-xs text-muted-foreground">{status}</p>}
+
+      <AddressQrDialog
+        open={qrOpen}
+        onOpenChange={setQrOpen}
+        address={sourceAddress}
+        chainName={chain.name}
+        symbol={chain.symbol}
+        title="Fund address #0"
+        reason={qrReason}
+      />
     </Card>
   );
 }
+
+function AddressQrDialog({
+  open,
+  onOpenChange,
+  address,
+  chainName,
+  symbol,
+  title,
+  reason,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  address: string;
+  chainName: string;
+  symbol: string;
+  title: string;
+  reason?: string | null;
+}) {
+  const [dataUrl, setDataUrl] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    QRCode.toDataURL(address, { margin: 1, width: 280 }).then(setDataUrl).catch(() => {});
+  }, [open, address]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="font-mono">{title}</DialogTitle>
+          <DialogDescription>
+            Send {symbol} on <span className="font-mono">{chainName}</span> to this address.
+          </DialogDescription>
+        </DialogHeader>
+        {reason && (
+          <p className="rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+            {reason}
+          </p>
+        )}
+        <div className="flex flex-col items-center gap-3">
+          {dataUrl && <img src={dataUrl} alt="address QR" className="rounded border border-border" />}
+          <div className="break-all text-center font-mono text-xs">{address}</div>
+          <Button size="sm" variant="outline" onClick={() => copy(address, "Address copied")} className="font-mono">
+            Copy address
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
