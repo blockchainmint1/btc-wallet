@@ -711,14 +711,30 @@ function FundGasPanel({
   const [busy, setBusy] = useState<null | "smart" | "equal">(null);
   const [status, setStatus] = useState("");
   const [sweepCost, setSweepCost] = useState<bigint | null>(null);
+  const [sourceBalance, setSourceBalance] = useState<bigint | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrReason, setQrReason] = useState<string | null>(null);
+
+  async function refreshSourceBalance() {
+    try {
+      const { raw } = await getNativeBalance(chainId, sourceAddress);
+      setSourceBalance(raw);
+      return raw;
+    } catch {
+      return null;
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
     getNativeSweepCost(chainId)
       .then((c) => { if (!cancelled) setSweepCost(c); })
       .catch(() => {});
+    refreshSourceBalance();
     return () => { cancelled = true; };
-  }, [chainId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainId, sourceAddress]);
+
 
   // Suggested per-address amount = ~1.5x a single sweep tx
   const suggested = sweepCost ? formatEther((sweepCost * 150n) / 100n) : "";
