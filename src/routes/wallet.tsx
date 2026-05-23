@@ -832,10 +832,23 @@ function FundGasPanel({
           <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Fund gas · from #0</div>
           <p className="mt-1 text-xs text-muted-foreground">
             One on‑chain tx funds many addresses via the Disperse contract. Source: {shorten(sourceAddress)}
+            {sourceBalance !== null && (
+              <> · <span className="font-mono">{formatEther(sourceBalance)} {chain.symbol}</span></>
+            )}
           </p>
         </div>
-        <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-          gas/sweep ≈ {sweepCost ? formatEther(sweepCost) : "…"} {chain.symbol}
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => { setQrReason(null); setQrOpen(true); }}
+            className="font-mono"
+          >
+            <QrCode className="mr-1 h-3.5 w-3.5" /> Fund #0
+          </Button>
+          <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+            gas/sweep ≈ {sweepCost ? formatEther(sweepCost) : "…"} {chain.symbol}
+
         </div>
       </div>
 
