@@ -1,29 +1,40 @@
-# Import from Ethereum Private Key
+## Enable clear signing on Ledger
 
-Add a second import mode to `/onboarding/import` so users can paste a raw 64-hex-char private key (with or without `0x` prefix) instead of a 12/24-word mnemonic.
+The "blind signing" warning appears because our call to `ledgerService.resolveTransaction(unsignedHex, {}, {})` passes an **empty resolution config** as the third argument. With nothing to resolve, the device falls back to blind signing.
 
-## Behavior
+Ledger's resolver can fetch ERC‑20 token metadata, NFT signatures, and external plugin descriptors so the device can display human‑readable details (token symbol, amount, recipient) instead of raw calldata. This is what "clear signing" means.
 
-- Toggle at the top of the import page: **Mnemonic** | **Private key**.
-- Private key mode: single password-style input, validated as 64 hex chars (optionally `0x`-prefixed). Validated with `ethers.Wallet`'s constructor so bad keys are caught.
-- Same password step encrypts and stores it in localStorage.
-- After unlock, the wallet dashboard shows **one address** (the one derived from that key) instead of a derivation tree, and the **xpub tab is replaced** with a notice explaining that xpub is not available for single-key imports (an xpub requires an HD seed, not a single private key).
+### Change
 
-## Technical details
+In `src/lib/wallet/ledger.ts`, inside `signAndBroadcast`, replace:
 
-- Storage: extend the encrypted blob payload to `{ kind: "mnemonic" | "privkey", value: string }` so we know how to rehydrate on unlock. Migrate old blobs (plain mnemonic string) on read by treating them as `{ kind: "mnemonic", value: <string> }`.
-- Store shape: add `kind: "mnemonic" | "privkey"` next to the unlocked secret in the Zustand store. Replace `mnemonic` field with `secret: { kind, value }`.
-- Address derivation:
-  - `kind === "mnemonic"` → existing BIP44 path, multi-address sidebar, xpub panel.
-  - `kind === "privkey"` → fixed single address from `new Wallet(pk).address`; sidebar shows just that one entry; xpub tab shows "Not available for single-key imports".
-- Send/balances paths are unchanged — they already take a private key and address per chain.
+```ts
+resolution = await ledgerService.resolveTransaction(unsignedHex, {}, {});
+```
 
-## Security notes shown in UI
+with:
 
-- Warn that pasting a private key into a web page is risky; recommend mnemonic + hardware wallet for anything beyond small amounts.
-- Never log the key; clear the input field after import.
+```ts
+resolution = await ledgerService.resolveTransaction(
+  unsignedHex,
+  {}, // loadConfig — defaults are fine (uses Ledger's CAL service)
+  { erc20: true, externalPlugins: true, nft: true },
+);
+```
 
-## Out of scope
+That single change is what enables clear signing for the flows we have:
 
-- Importing multiple private keys at once.
-- Importing JSON keystore files (can be a follow-up).
+- **Native ETH sends** — already clear‑signed by the Ethereum app natively (no resolution needed). The warning will disappear because we're now passing a real config.
+- **ERC‑20 sweeps / sends** — `erc20: true` makes the resolver attach the token's signed descriptor so the device shows e.g. `Send 12.5 USDC to 0x…` instead of `Data Present`.
+- **Future NFT / DeFi support** — `nft: true` and `externalPlugins: true` are free to enable; they no‑op for non‑matching txs.
+
+### Notes & caveats
+
+- Clear signing only works for tokens Ledger has signed descriptors for on chains they support (mainnet, Polygon, BSC, Arbitrum, Optimism, Base, etc., for major tokens like USDC/USDT/DAI/WETH). Obscure tokens or unsupported chains will still prompt for blind signing — that's a Ledger‑side limit, not something we can fix in code.
+- On chains/tokens Ledger doesn't have descriptors for, the user can still proceed by enabling Blind Signing as a fallback. We'll leave the existing Blind Signing note in `src/routes/ledger.tsx` but soften it to say it's only needed as a fallback for unsupported tokens/chains.
+- No new dependencies, no API changes elsewhere.
+
+### Files touched
+
+- `src/lib/wallet/ledger.ts` — pass real `ResolutionConfig`.
+- `src/routes/ledger.tsx` — reword the Blind Signing requirement note to reflect that it's now only a fallback.
