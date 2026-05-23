@@ -352,6 +352,58 @@ function SendPanel({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string>("");
   const isLedger = ledgerIndex !== null;
+  const [balances, setBalances] = useState<Record<string, string>>({});
+  const [loadingBalances, setLoadingBalances] = useState(false);
+  const [maxBusy, setMaxBusy] = useState(false);
+
+  async function refreshBalances() {
+    setLoadingBalances(true);
+    try {
+      const [n, ...tb] = await Promise.all([
+        getNativeBalance(chainId, from).catch(() => ({ raw: 0n, formatted: "0" })),
+        ...chain.tokens.map((t) =>
+          getTokenBalance(chainId, t, from).catch(() => ({ raw: 0n, formatted: "0" })),
+        ),
+      ]);
+      const next: Record<string, string> = { native: n.formatted };
+      chain.tokens.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
+      setBalances(next);
+    } finally {
+      setLoadingBalances(false);
+    }
+  }
+
+  useEffect(() => {
+    setBalances({});
+    void refreshBalances();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainId, from]);
+
+  async function setMax() {
+    setMaxBusy(true);
+    try {
+      if (assetIdx === "native") {
+        const est = await estimateNativeSweep(chainId, from);
+        if (est.sendable <= 0n) {
+          toast.error(`Balance too low to cover gas (need ~${est.formattedCost} ${chain.symbol})`);
+          return;
+        }
+        setAmount(est.formattedSendable);
+      } else {
+        const bal = balances[assetIdx];
+        if (!bal || Number(bal) <= 0) {
+          toast.error("No balance");
+          return;
+        }
+        setAmount(bal);
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setMaxBusy(false);
+    }
+  }
+
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
