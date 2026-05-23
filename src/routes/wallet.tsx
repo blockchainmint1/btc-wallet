@@ -13,6 +13,7 @@ import { QrCode } from "lucide-react";
 
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import { SiteFooter } from "@/components/site-footer";
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
 import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/wallet/hd";
 import {
@@ -44,7 +45,7 @@ import { formatEther } from "ethers";
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
 
 export const Route = createFileRoute("/wallet")({
-  head: () => ({ meta: [{ title: "Wallet — Vault" }] }),
+  head: () => ({ meta: [{ title: "Wallet — EVM Wallet" }] }),
   component: WalletPage,
 });
 
@@ -104,13 +105,13 @@ function WalletPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Toaster />
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
             <span className="inline-block h-2 w-2 bg-primary" />
-            VAULT
+            EVM WALLET
             {isLedger && <span className="ml-2 rounded border border-primary px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">Ledger</span>}
             {secret.kind === "privkey" && <span className="ml-2 rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
           </div>
@@ -130,7 +131,7 @@ function WalletPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
           {/* Address list sidebar */}
           <Card className="h-fit p-4">
@@ -230,6 +231,8 @@ function WalletPage() {
           </div>
         </div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
