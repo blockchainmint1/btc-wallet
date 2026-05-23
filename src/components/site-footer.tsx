@@ -1,0 +1,29 @@
+import { Link } from "@tanstack/react-router";
+
+export function SiteFooter() {
+  return (
+    <footer className="mt-auto border-t border-border">
+      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-6 py-5 text-xs sm:flex-row sm:items-center">
+        <p className="font-mono text-muted-foreground">
+          Part of the{" "}
+          <a
+            href="https://honest.money"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline-offset-4 hover:text-foreground hover:underline"
+          >
+            honest.money
+          </a>{" "}
+          ecosystem
+        </p>
+        <nav className="flex items-center gap-4 font-mono uppercase tracking-widest text-muted-foreground">
+          <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+          <span aria-hidden>·</span>
+          <Link to="/terms" className="hover:text-foreground">Terms</Link>
+          <span aria-hidden>·</span>
+          <Link to="/api" className="hover:text-foreground">API</Link>
+        </nav>
+      </div>
+    </footer>
+  );
+}
