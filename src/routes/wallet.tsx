@@ -848,9 +848,10 @@ function FundGasPanel({
           </Button>
           <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
             gas/sweep ≈ {sweepCost ? formatEther(sweepCost) : "…"} {chain.symbol}
-
+          </div>
         </div>
       </div>
+
 
       {!disperseAddr && (
         <p className="mt-3 rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
