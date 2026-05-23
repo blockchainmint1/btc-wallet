@@ -621,6 +621,16 @@ function ScanPanel({
         </p>
       </div>
 
+      <FundGasPanel
+        chainId={chainId}
+        secret={secret}
+        sourceAddress={defaultDestination}
+        rows={rows}
+        scanCount={scanCount}
+        addresses={addresses}
+      />
+
+
       {rows.length > 0 && (
         <div className="mt-6 space-y-3">
           {rows.map((row) => (
