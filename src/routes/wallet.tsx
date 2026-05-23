@@ -479,6 +479,7 @@ function ScanPanel({
   const [destination, setDestination] = useState(defaultDestination);
   const [sweepingKey, setSweepingKey] = useState<string | null>(null);
   const [status, setStatus] = useState("");
+  const [hideNative, setHideNative] = useState(false);
 
   const addresses = useMemo(() => {
     if (secret.kind === "mnemonic") return deriveAddresses(secret.value, scanCount, 0);
@@ -622,6 +623,10 @@ function ScanPanel({
             ? "Each sweep will prompt your Ledger device. Sweep native last — token sweeps need native gas at the source."
             : "Sweep native last — token sweeps need native gas at the source address."}
         </p>
+        <label className="mt-2 flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          <input type="checkbox" checked={hideNative} onChange={(e) => setHideNative(e.target.checked)} />
+          Hide {chain.symbol} balances (we don't sweep them)
+        </label>
       </div>
 
       <FundGasPanel
@@ -636,14 +641,14 @@ function ScanPanel({
 
       {rows.length > 0 && (
         <div className="mt-6 space-y-3">
-          {rows.map((row) => (
+          {rows.filter((r) => r.tokens.length > 0 || !hideNative).map((row) => (
             <div key={row.index} className="rounded border border-border p-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="font-mono text-xs text-muted-foreground">#{row.index} · {shorten(row.address)}</div>
                 <Button size="sm" variant="ghost" onClick={() => copy(row.address, "Address copied")} className="font-mono text-xs">Copy</Button>
               </div>
               <div className="mt-3 space-y-2">
-                {row.native.raw > 0n && (
+                {row.native.raw > 0n && !hideNative && (
                   <div className="flex items-center justify-between gap-2 rounded bg-muted/30 px-3 py-2">
                     <div>
                       <div className="font-mono text-sm">{row.native.formatted} {chain.symbol}</div>
