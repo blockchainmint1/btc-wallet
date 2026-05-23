@@ -242,6 +242,33 @@ export async function ledgerSendNative(opts: {
   return signAndBroadcast(opts.eth, path, tx, provider);
 }
 
+
+
+/** Sign and broadcast an arbitrary contract call from a derived Ledger address. */
+export async function ledgerSendRaw(opts: {
+  eth: EthType;
+  index: number;
+  chainId: ChainId;
+  to: string;
+  value: bigint;
+  data: string;
+}) {
+  const chain = CHAINS[opts.chainId];
+  const provider = getProvider(opts.chainId);
+  const path = `44'/60'/0'/0/${opts.index}`;
+  const { address: from } = await opts.eth.getAddress(path, false, false);
+  const tx = await buildTx({
+    provider,
+    chainId: chain.chainId,
+    from,
+    to: opts.to,
+    value: opts.value,
+    data: opts.data,
+  });
+  return signAndBroadcast(opts.eth, path, tx, provider);
+}
+
+
 export async function ledgerSendToken(opts: {
   eth: EthType;
   index: number;

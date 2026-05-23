@@ -93,3 +93,12 @@ export async function estimateNativeSweep(chainId: ChainId, from: string) {
     formattedSendable: formatUnits(sendable, 18),
   };
 }
+
+/** Estimate the gas cost (in wei) of a single 21k native transfer on this chain. */
+export async function getNativeSweepCost(chainId: ChainId): Promise<bigint> {
+  const p = getProvider(chainId);
+  const fee = await p.getFeeData();
+  const maxFee = fee.maxFeePerGas ?? fee.gasPrice ?? 0n;
+  return 21000n * maxFee;
+}
+

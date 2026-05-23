@@ -16,6 +16,7 @@ import {
   connectLedger,
   deriveAddressesFromXpub,
   ledgerSendNative,
+  ledgerSendRaw,
   ledgerSendToken,
 } from "@/lib/wallet/ledger";
 import {
@@ -23,10 +24,20 @@ import {
   fetchTokenMeta,
   formatUnits,
   getNativeBalance,
+  getNativeSweepCost,
   getTokenBalance,
   sendNative,
   sendToken,
 } from "@/lib/wallet/rpc";
+import {
+  disperseEtherWithKey,
+  encodeDisperseEther,
+  ethToWei,
+  getDisperseAddress,
+} from "@/lib/wallet/disperse";
+import { formatEther } from "ethers";
+
+
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
 
 export const Route = createFileRoute("/wallet")({
@@ -610,6 +621,16 @@ function ScanPanel({
         </p>
       </div>
 
+      <FundGasPanel
+        chainId={chainId}
+        secret={secret}
+        sourceAddress={defaultDestination}
+        rows={rows}
+        scanCount={scanCount}
+        addresses={addresses}
+      />
+
+
       {rows.length > 0 && (
         <div className="mt-6 space-y-3">
           {rows.map((row) => (
@@ -663,3 +684,220 @@ function ScanPanel({
 }
 // silence unused import warning when ledger isn't used
 void formatUnits;
+
+function FundGasPanel({
+  chainId,
+  secret,
+  sourceAddress,
+  rows,
+  scanCount,
+  addresses,
+}: {
+  chainId: ChainId;
+  secret: Secret;
+  sourceAddress: string;
+  rows: ScanRow[];
+  scanCount: number;
+  addresses: { index: number; address: string }[];
+}) {
+  const chain = CHAINS[chainId];
+  const disperseAddr = getDisperseAddress(chainId);
+  const isLedger = secret.kind === "ledger";
+  const [equalAmount, setEqualAmount] = useState("");
+  const [skipZero, setSkipZero] = useState(true);
+  const [busy, setBusy] = useState<null | "smart" | "equal">(null);
+  const [status, setStatus] = useState("");
+  const [sweepCost, setSweepCost] = useState<bigint | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getNativeSweepCost(chainId)
+      .then((c) => { if (!cancelled) setSweepCost(c); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [chainId]);
+
+  // Suggested per-address amount = ~1.5x a single sweep tx
+  const suggested = sweepCost ? formatEther((sweepCost * 150n) / 100n) : "";
+
+  // Smart top-up: addresses with tokens but native < sweepCost
+  const smartTargets = useMemo(() => {
+    if (!sweepCost) return [];
+    return rows
+      .filter((r) => r.tokens.length > 0 && r.index !== 0 && r.native.raw < sweepCost)
+      .map((r) => {
+        const needed = sweepCost - r.native.raw;
+        const topUp = (needed * 120n) / 100n; // 20% buffer
+        return { index: r.index, address: r.address, topUp, currentNative: r.native.raw };
+      });
+  }, [rows, sweepCost]);
+
+  const smartTotal = smartTargets.reduce((a, t) => a + t.topUp, 0n);
+
+  async function doFund(recipients: string[], values: bigint[], label: string) {
+    if (!disperseAddr) return;
+    if (recipients.length === 0) {
+      toast.error("No recipients to fund");
+      return;
+    }
+    const total = values.reduce((a, b) => a + b, 0n);
+    if (!confirm(
+      `Send ${formatEther(total)} ${chain.symbol} total to ${recipients.length} address${recipients.length === 1 ? "" : "es"} via Disperse on ${chain.name}? (${label})`,
+    )) return;
+
+    setBusy(label === "Smart top-up" ? "smart" : "equal");
+    setStatus("");
+    try {
+      let tx;
+      if (secret.kind === "ledger") {
+        setStatus("Awaiting Ledger confirmation (Blind Signing required for Disperse)…");
+        const { eth } = await connectLedger();
+        const { data, value } = encodeDisperseEther(recipients, values);
+        tx = await ledgerSendRaw({ eth, index: 0, chainId, to: disperseAddr, value, data });
+      } else if (secret.kind === "mnemonic") {
+        const pk = derivePrivateKey(secret.value, 0);
+        setStatus("Signing & broadcasting…");
+        tx = await disperseEtherWithKey({ chainId, privateKey: pk, recipients, values });
+      } else {
+        throw new Error("Imported single-key wallets cannot use bulk funding");
+      }
+      toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
+      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+      setStatus("");
+    }
+  }
+
+  function fundSmart() {
+    const recipients = smartTargets.map((t) => t.address);
+    const values = smartTargets.map((t) => t.topUp);
+    void doFund(recipients, values, "Smart top-up");
+  }
+
+  function fundEqual() {
+    if (!equalAmount || Number(equalAmount) <= 0) {
+      toast.error("Enter a per-address amount");
+      return;
+    }
+    let value: bigint;
+    try { value = ethToWei(equalAmount); }
+    catch { toast.error("Invalid amount"); return; }
+    const recipients = addresses
+      .filter((a) => !(skipZero && a.index === 0))
+      .map((a) => a.address);
+    const values = recipients.map(() => value);
+    void doFund(recipients, values, "Fund all equally");
+  }
+
+  return (
+    <Card className="mt-6 border-dashed p-4">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Fund gas · from #0</div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            One on‑chain tx funds many addresses via the Disperse contract. Source: {shorten(sourceAddress)}
+          </p>
+        </div>
+        <div className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+          gas/sweep ≈ {sweepCost ? formatEther(sweepCost) : "…"} {chain.symbol}
+        </div>
+      </div>
+
+      {!disperseAddr && (
+        <p className="mt-3 rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+          Disperse contract not deployed on {chain.name}.
+        </p>
+      )}
+
+      {isLedger && disperseAddr && (
+        <p className="mt-3 rounded border border-border bg-muted/30 p-2 text-xs text-muted-foreground">
+          Ledger doesn't clear‑sign Disperse — enable Blind Signing for this one approval. Subsequent sweeps clear‑sign normally.
+        </p>
+      )}
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {/* Smart top-up */}
+        <div className="rounded border border-border p-3">
+          <div className="font-mono text-xs uppercase tracking-widest">Smart top‑up</div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Funds only scanned addresses that hold tokens but lack gas. Sends (gas_cost − balance) × 1.2.
+          </p>
+          <div className="mt-3 font-mono text-xs">
+            {smartTargets.length === 0
+              ? <span className="text-muted-foreground">No targets {rows.length === 0 ? "(scan first)" : "(everyone has enough gas)"}</span>
+              : <>
+                  {smartTargets.length} address{smartTargets.length === 1 ? "" : "es"} · total {formatEther(smartTotal)} {chain.symbol}
+                  <ul className="mt-2 max-h-32 space-y-0.5 overflow-y-auto text-[10px] text-muted-foreground">
+                    {smartTargets.slice(0, 10).map((t) => (
+                      <li key={t.index}>#{t.index} {shorten(t.address)} ← {formatEther(t.topUp)}</li>
+                    ))}
+                    {smartTargets.length > 10 && <li>…and {smartTargets.length - 10} more</li>}
+                  </ul>
+                </>}
+          </div>
+          <Button
+            onClick={fundSmart}
+            disabled={!disperseAddr || busy !== null || smartTargets.length === 0}
+            className="mt-3 w-full font-mono"
+            size="sm"
+          >
+            {busy === "smart" ? "Funding…" : "Fund top‑ups"}
+          </Button>
+        </div>
+
+        {/* Equal fund */}
+        <div className="rounded border border-border p-3">
+          <div className="font-mono text-xs uppercase tracking-widest">Fund all equally</div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Sends the same amount to every address in the derived range (0…{scanCount - 1}).
+          </p>
+          <div className="mt-3 space-y-2">
+            <div>
+              <Label className="font-mono text-[10px] uppercase tracking-widest">Amount per address ({chain.symbol})</Label>
+              <Input
+                className="mt-1 font-mono"
+                type="text"
+                inputMode="decimal"
+                placeholder={suggested || "0.0"}
+                value={equalAmount}
+                onChange={(e) => setEqualAmount(e.target.value)}
+              />
+              {suggested && (
+                <button
+                  type="button"
+                  className="mt-1 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+                  onClick={() => setEqualAmount(suggested)}
+                >
+                  Use suggested ({suggested})
+                </button>
+              )}
+            </div>
+            <label className="flex items-center gap-2 font-mono text-xs">
+              <input type="checkbox" checked={skipZero} onChange={(e) => setSkipZero(e.target.checked)} />
+              Skip #0 (source address)
+            </label>
+            <div className="font-mono text-[10px] text-muted-foreground">
+              Recipients: {addresses.length - (skipZero ? 1 : 0)} · Total: {equalAmount && Number(equalAmount) > 0
+                ? `${(Number(equalAmount) * (addresses.length - (skipZero ? 1 : 0))).toFixed(8)} ${chain.symbol}`
+                : "—"}
+            </div>
+          </div>
+          <Button
+            onClick={fundEqual}
+            disabled={!disperseAddr || busy !== null || !equalAmount}
+            className="mt-3 w-full font-mono"
+            size="sm"
+          >
+            {busy === "equal" ? "Funding…" : "Fund all"}
+          </Button>
+        </div>
+      </div>
+
+      {busy && status && <p className="mt-3 font-mono text-xs text-muted-foreground">{status}</p>}
+    </Card>
+  );
+}
+
