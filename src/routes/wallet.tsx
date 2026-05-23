@@ -648,7 +648,7 @@ function ScanPanel({
                 <Button size="sm" variant="ghost" onClick={() => copy(row.address, "Address copied")} className="font-mono text-xs">Copy</Button>
               </div>
               <div className="mt-3 space-y-2">
-                {row.native.raw > 0n && (
+                {row.native.raw > 0n && !hideNative && (
                   <div className="flex items-center justify-between gap-2 rounded bg-muted/30 px-3 py-2">
                     <div>
                       <div className="font-mono text-sm">{row.native.formatted} {chain.symbol}</div>
