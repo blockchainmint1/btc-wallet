@@ -794,6 +794,8 @@ function FundGasPanel({
       }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      refreshSourceBalance();
+
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
