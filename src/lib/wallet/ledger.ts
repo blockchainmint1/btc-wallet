@@ -240,6 +240,9 @@ export async function ledgerSendNative(opts: {
     data: "0x",
   });
   return signAndBroadcast(opts.eth, path, tx, provider);
+}
+
+
 
 /** Sign and broadcast an arbitrary contract call from a derived Ledger address. */
 export async function ledgerSendRaw(opts: {
