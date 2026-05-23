@@ -944,7 +944,67 @@ function FundGasPanel({
       </div>
 
       {busy && status && <p className="mt-3 font-mono text-xs text-muted-foreground">{status}</p>}
+
+      <AddressQrDialog
+        open={qrOpen}
+        onOpenChange={setQrOpen}
+        address={sourceAddress}
+        chainName={chain.name}
+        symbol={chain.symbol}
+        title="Fund address #0"
+        reason={qrReason}
+      />
     </Card>
   );
 }
+
+function AddressQrDialog({
+  open,
+  onOpenChange,
+  address,
+  chainName,
+  symbol,
+  title,
+  reason,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  address: string;
+  chainName: string;
+  symbol: string;
+  title: string;
+  reason?: string | null;
+}) {
+  const [dataUrl, setDataUrl] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    QRCode.toDataURL(address, { margin: 1, width: 280 }).then(setDataUrl).catch(() => {});
+  }, [open, address]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="font-mono">{title}</DialogTitle>
+          <DialogDescription>
+            Send {symbol} on <span className="font-mono">{chainName}</span> to this address.
+          </DialogDescription>
+        </DialogHeader>
+        {reason && (
+          <p className="rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+            {reason}
+          </p>
+        )}
+        <div className="flex flex-col items-center gap-3">
+          {dataUrl && <img src={dataUrl} alt="address QR" className="rounded border border-border" />}
+          <div className="break-all text-center font-mono text-xs">{address}</div>
+          <Button size="sm" variant="outline" onClick={() => copy(address, "Address copied")} className="font-mono">
+            Copy address
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
