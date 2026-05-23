@@ -10,7 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WalletRouteImport } from './routes/wallet'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as LedgerRouteImport } from './routes/ledger'
+import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingImportRouteImport } from './routes/onboarding.import'
 import { Route as OnboardingCreateRouteImport } from './routes/onboarding.create'
@@ -20,9 +23,24 @@ const WalletRoute = WalletRouteImport.update({
   path: '/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LedgerRoute = LedgerRouteImport.update({
   id: '/ledger',
   path: '/ledger',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRoute = ApiRouteImport.update({
+  id: '/api',
+  path: '/api',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -43,14 +61,20 @@ const OnboardingCreateRoute = OnboardingCreateRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api': typeof ApiRoute
   '/ledger': typeof LedgerRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api': typeof ApiRoute
   '/ledger': typeof LedgerRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
@@ -58,7 +82,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api': typeof ApiRoute
   '/ledger': typeof LedgerRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
@@ -67,16 +94,30 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/api'
     | '/ledger'
+    | '/privacy'
+    | '/terms'
     | '/wallet'
     | '/onboarding/create'
     | '/onboarding/import'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ledger' | '/wallet' | '/onboarding/create' | '/onboarding/import'
+  to:
+    | '/'
+    | '/api'
+    | '/ledger'
+    | '/privacy'
+    | '/terms'
+    | '/wallet'
+    | '/onboarding/create'
+    | '/onboarding/import'
   id:
     | '__root__'
     | '/'
+    | '/api'
     | '/ledger'
+    | '/privacy'
+    | '/terms'
     | '/wallet'
     | '/onboarding/create'
     | '/onboarding/import'
@@ -84,7 +125,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiRoute: typeof ApiRoute
   LedgerRoute: typeof LedgerRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   WalletRoute: typeof WalletRoute
   OnboardingCreateRoute: typeof OnboardingCreateRoute
   OnboardingImportRoute: typeof OnboardingImportRoute
@@ -99,11 +143,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WalletRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ledger': {
       id: '/ledger'
       path: '/ledger'
       fullPath: '/ledger'
       preLoaderRoute: typeof LedgerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api': {
+      id: '/api'
+      path: '/api'
+      fullPath: '/api'
+      preLoaderRoute: typeof ApiRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -132,7 +197,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiRoute: ApiRoute,
   LedgerRoute: LedgerRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   WalletRoute: WalletRoute,
   OnboardingCreateRoute: OnboardingCreateRoute,
   OnboardingImportRoute: OnboardingImportRoute,

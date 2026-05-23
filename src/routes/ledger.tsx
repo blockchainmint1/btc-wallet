@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import { SiteFooter } from "@/components/site-footer";
 import {
   connectLedger,
   getLedgerAccountXpub,
@@ -14,7 +15,7 @@ import { useWalletStore } from "@/lib/wallet/store";
 export const Route = createFileRoute("/ledger")({
   head: () => ({
     meta: [
-      { title: "Connect Ledger — Vault" },
+      { title: "Connect Ledger — EVM Wallet" },
       { name: "description", content: "Connect a Ledger hardware wallet via WebHID. Reveal your ETH account xpub and sign transactions on-device." },
     ],
   }),
@@ -49,19 +50,19 @@ function LedgerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Toaster />
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
           <Link to="/" className="flex items-center gap-2 font-mono text-sm tracking-widest">
             <span className="inline-block h-2 w-2 bg-primary" />
-            VAULT
+            EVM WALLET
           </Link>
           <span className="font-mono text-xs text-muted-foreground">Hardware · Ledger</span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-6 py-16">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
         <h1 className="font-mono text-3xl font-bold tracking-tight md:text-5xl">Connect Ledger</h1>
         <p className="mt-4 text-muted-foreground">
           Read your account xpub directly from the device. Your seed never leaves the Ledger.
@@ -100,6 +101,8 @@ function LedgerPage() {
           </Link>
         </div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
