@@ -16,6 +16,7 @@ import {
   connectLedger,
   deriveAddressesFromXpub,
   ledgerSendNative,
+  ledgerSendRaw,
   ledgerSendToken,
 } from "@/lib/wallet/ledger";
 import {
@@ -23,10 +24,19 @@ import {
   fetchTokenMeta,
   formatUnits,
   getNativeBalance,
+  getNativeSweepCost,
   getTokenBalance,
   sendNative,
   sendToken,
 } from "@/lib/wallet/rpc";
+import {
+  buildDisperseEtherTx,
+  disperseEtherWithKey,
+  ethToWei,
+  getDisperseAddress,
+} from "@/lib/wallet/disperse";
+import { parseUnits, formatEther } from "ethers";
+
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
 
 export const Route = createFileRoute("/wallet")({
