@@ -84,3 +84,14 @@ export async function disperseEtherWithKey(opts: {
 export function ethToWei(amount: string): bigint {
   return parseUnits(amount, 18);
 }
+
+/** Encode disperseEther calldata + summed value for low-level signers (e.g. Ledger). */
+export function encodeDisperseEther(recipients: string[], values: bigint[]): { data: string; value: bigint } {
+  if (recipients.length === 0) throw new Error("No recipients");
+  if (recipients.length !== values.length) throw new Error("recipients/values length mismatch");
+  const iface = new Interface(DISPERSE_ABI);
+  const data = iface.encodeFunctionData("disperseEther", [recipients, values]);
+  const value = values.reduce((a, b) => a + b, 0n);
+  return { data, value };
+}
+
