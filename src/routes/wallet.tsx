@@ -760,9 +760,21 @@ function FundGasPanel({
       return;
     }
     const total = values.reduce((a, b) => a + b, 0n);
+
+    // Balance gate — surface the QR if #0 doesn't have enough native.
+    const bal = await refreshSourceBalance();
+    if (bal !== null && bal < total) {
+      const short = formatEther(total - bal);
+      setQrReason(`#0 needs ~${short} more ${chain.symbol} — scan to top it up.`);
+      setQrOpen(true);
+      toast.error(`Insufficient balance on #0 — need ${short} more ${chain.symbol}`);
+      return;
+    }
+
     if (!confirm(
       `Send ${formatEther(total)} ${chain.symbol} total to ${recipients.length} address${recipients.length === 1 ? "" : "es"} via Disperse on ${chain.name}? (${label})`,
     )) return;
+
 
     setBusy(label === "Smart top-up" ? "smart" : "equal");
     setStatus("");
