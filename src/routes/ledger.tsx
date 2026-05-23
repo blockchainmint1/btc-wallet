@@ -74,7 +74,7 @@ function LedgerPage() {
             <li>· Chrome, Edge, Brave, or Opera (WebHID is not in Safari/Firefox)</li>
             <li>· Ledger connected by USB and unlocked</li>
             <li>· The <span className="font-mono">Ethereum</span> app open on the device</li>
-            <li>· For signing: enable <span className="font-mono">Blind signing</span> in Ethereum app settings (token + EIP-1559 txs)</li>
+            <li>· <span className="font-mono">Blind signing</span> only needed as a fallback for tokens/chains without Ledger clear‑sign support</li>
           </ul>
           {supported === false && (
             <p className="mt-4 rounded border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
