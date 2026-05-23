@@ -30,12 +30,13 @@ import {
   sendToken,
 } from "@/lib/wallet/rpc";
 import {
-  buildDisperseEtherTx,
   disperseEtherWithKey,
+  encodeDisperseEther,
   ethToWei,
   getDisperseAddress,
 } from "@/lib/wallet/disperse";
-import { parseUnits, formatEther } from "ethers";
+import { formatEther } from "ethers";
+
 
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
 
