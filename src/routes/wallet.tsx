@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { QrCode } from "lucide-react";
+
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
