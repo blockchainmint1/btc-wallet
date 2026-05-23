@@ -623,6 +623,10 @@ function ScanPanel({
             ? "Each sweep will prompt your Ledger device. Sweep native last — token sweeps need native gas at the source."
             : "Sweep native last — token sweeps need native gas at the source address."}
         </p>
+        <label className="mt-2 flex items-center gap-2 font-mono text-xs text-muted-foreground">
+          <input type="checkbox" checked={hideNative} onChange={(e) => setHideNative(e.target.checked)} />
+          Hide {chain.symbol} balances (we don't sweep them)
+        </label>
       </div>
 
       <FundGasPanel
