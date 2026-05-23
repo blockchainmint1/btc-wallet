@@ -352,6 +352,58 @@ function SendPanel({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string>("");
   const isLedger = ledgerIndex !== null;
+  const [balances, setBalances] = useState<Record<string, string>>({});
+  const [loadingBalances, setLoadingBalances] = useState(false);
+  const [maxBusy, setMaxBusy] = useState(false);
+
+  async function refreshBalances() {
+    setLoadingBalances(true);
+    try {
+      const [n, ...tb] = await Promise.all([
+        getNativeBalance(chainId, from).catch(() => ({ raw: 0n, formatted: "0" })),
+        ...chain.tokens.map((t) =>
+          getTokenBalance(chainId, t, from).catch(() => ({ raw: 0n, formatted: "0" })),
+        ),
+      ]);
+      const next: Record<string, string> = { native: n.formatted };
+      chain.tokens.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
+      setBalances(next);
+    } finally {
+      setLoadingBalances(false);
+    }
+  }
+
+  useEffect(() => {
+    setBalances({});
+    void refreshBalances();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainId, from]);
+
+  async function setMax() {
+    setMaxBusy(true);
+    try {
+      if (assetIdx === "native") {
+        const est = await estimateNativeSweep(chainId, from);
+        if (est.sendable <= 0n) {
+          toast.error(`Balance too low to cover gas (need ~${est.formattedCost} ${chain.symbol})`);
+          return;
+        }
+        setAmount(est.formattedSendable);
+      } else {
+        const bal = balances[assetIdx];
+        if (!bal || Number(bal) <= 0) {
+          toast.error("No balance");
+          return;
+        }
+        setAmount(bal);
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setMaxBusy(false);
+    }
+  }
+
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -392,13 +444,33 @@ function SendPanel({
       <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Send on {chain.name}</div>
       <form onSubmit={submit} className="mt-4 space-y-4">
         <div>
-          <Label className="font-mono text-xs uppercase tracking-widest">Asset</Label>
+          <div className="flex items-center justify-between">
+            <Label className="font-mono text-xs uppercase tracking-widest">Asset</Label>
+            <button
+              type="button"
+              onClick={refreshBalances}
+              disabled={loadingBalances}
+              className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground disabled:opacity-50"
+            >
+              {loadingBalances ? "Loading…" : "↻ Refresh"}
+            </button>
+          </div>
           <Select value={assetIdx} onValueChange={setAssetIdx}>
             <SelectTrigger className="mt-2 font-mono"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="native">{chain.symbol} (native)</SelectItem>
+              <SelectItem value="native">
+                <span className="flex w-full items-center justify-between gap-4">
+                  <span>{chain.symbol} (native)</span>
+                  <span className="font-mono text-xs text-muted-foreground">{balances.native ?? "…"}</span>
+                </span>
+              </SelectItem>
               {chain.tokens.map((t, i) => (
-                <SelectItem key={t.address} value={String(i)}>{t.symbol} — {t.name}</SelectItem>
+                <SelectItem key={t.address} value={String(i)}>
+                  <span className="flex w-full items-center justify-between gap-4">
+                    <span>{t.symbol} — {t.name}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{balances[String(i)] ?? "…"}</span>
+                  </span>
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -408,9 +480,23 @@ function SendPanel({
           <Input className="mt-2 font-mono" placeholder="0x…" value={to} onChange={(e) => setTo(e.target.value)} />
         </div>
         <div>
-          <Label className="font-mono text-xs uppercase tracking-widest">Amount</Label>
-          <Input className="mt-2 font-mono" type="text" inputMode="decimal" placeholder="0.0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <div className="flex items-center justify-between">
+            <Label className="font-mono text-xs uppercase tracking-widest">Amount</Label>
+            <span className="font-mono text-[10px] text-muted-foreground">
+              Balance: {balances[assetIdx] ?? "…"} {assetIdx === "native" ? chain.symbol : chain.tokens[Number(assetIdx)]?.symbol}
+            </span>
+          </div>
+          <div className="mt-2 flex gap-2">
+            <Input className="font-mono" type="text" inputMode="decimal" placeholder="0.0" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Button type="button" variant="outline" onClick={setMax} disabled={maxBusy} className="font-mono whitespace-nowrap">
+              {maxBusy ? "…" : "Send All"}
+            </Button>
+          </div>
+          {assetIdx === "native" && (
+            <p className="mt-1 font-mono text-[10px] text-muted-foreground">"Send All" leaves room for gas (~21k × fee).</p>
+          )}
         </div>
+
         <Button type="submit" disabled={busy} className="font-mono">
           {busy ? (isLedger ? "Sign on Ledger…" : "Signing & broadcasting…") : "Review & Send →"}
         </Button>
