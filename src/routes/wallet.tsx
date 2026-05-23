@@ -641,7 +641,7 @@ function ScanPanel({
 
       {rows.length > 0 && (
         <div className="mt-6 space-y-3">
-          {rows.map((row) => (
+          {rows.filter((r) => r.tokens.length > 0 || !hideNative).map((row) => (
             <div key={row.index} className="rounded border border-border p-4">
               <div className="flex items-center justify-between gap-2">
                 <div className="font-mono text-xs text-muted-foreground">#{row.index} · {shorten(row.address)}</div>
