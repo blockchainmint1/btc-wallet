@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SiteFooter } from "@/components/site-footer";
 import { decryptString } from "@/lib/wallet/crypto";
 import { deserializeSecret } from "@/lib/wallet/secret";
 import { loadEncryptedSeed } from "@/lib/wallet/storage";
@@ -51,18 +52,18 @@ function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
           <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
             <span className="inline-block h-2 w-2 bg-primary" />
-            VAULT
+            EVM WALLET
           </div>
           <span className="font-mono text-xs text-muted-foreground">v1.0 · ETH · BSC · BASE</span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 py-16">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-16">
         <h1 className="font-mono text-4xl font-bold tracking-tight md:text-6xl">
           A self-custody wallet that lives in your browser.
         </h1>
@@ -126,6 +127,8 @@ function Home() {
           </p>
         </div>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

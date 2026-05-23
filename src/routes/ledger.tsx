@@ -49,13 +49,13 @@ function LedgerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Toaster />
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
           <Link to="/" className="flex items-center gap-2 font-mono text-sm tracking-widest">
             <span className="inline-block h-2 w-2 bg-primary" />
-            VAULT
+            EVM WALLET
           </Link>
           <span className="font-mono text-xs text-muted-foreground">Hardware · Ledger</span>
         </div>
