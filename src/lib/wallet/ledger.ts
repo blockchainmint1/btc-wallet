@@ -280,7 +280,13 @@ async function signAndBroadcast(
   let resolution = null;
   try {
     const { ledgerService } = await loadLedger();
-    resolution = await ledgerService.resolveTransaction(unsignedHex, {}, {});
+    // Pass a real ResolutionConfig so the device can clear-sign (show token
+    // symbols, amounts, recipient) instead of falling back to blind signing.
+    resolution = await ledgerService.resolveTransaction(
+      unsignedHex,
+      {},
+      { erc20: true, externalPlugins: true, nft: true },
+    );
   } catch {
     // Ignore — device will require blind signing
   }
