@@ -127,10 +127,25 @@ export type LedgerConnection = {
 };
 
 export async function isLedgerSupported(): Promise<boolean> {
+  if (typeof navigator === "undefined") return false;
+  return (await isHidSupported()) || (await isBleSupported());
+}
+
+export async function isHidSupported(): Promise<boolean> {
   if (typeof navigator === "undefined" || !("hid" in navigator)) return false;
   try {
-    const { TransportWebHID } = await loadLedger();
-    return await TransportWebHID.isSupported();
+    const t = await loadHidTransport();
+    return await t.isSupported();
+  } catch {
+    return false;
+  }
+}
+
+export async function isBleSupported(): Promise<boolean> {
+  if (typeof navigator === "undefined" || !("bluetooth" in navigator)) return false;
+  try {
+    const t = await loadBleTransport();
+    return await t.isSupported();
   } catch {
     return false;
   }
@@ -138,7 +153,7 @@ export async function isLedgerSupported(): Promise<boolean> {
 
 let openConnection: LedgerConnection | null = null;
 
-export async function connectLedger(): Promise<LedgerConnection> {
+export async function connectLedger(kind: LedgerTransportKind = "hid"): Promise<LedgerConnection> {
   if (openConnection) {
     try {
       await openConnection.eth.getAppConfiguration();
@@ -148,8 +163,9 @@ export async function connectLedger(): Promise<LedgerConnection> {
       openConnection = null;
     }
   }
-  const { Eth, TransportWebHID } = await loadLedger();
-  const transport = await TransportWebHID.create();
+  const { Eth } = await loadLedger();
+  const factory = kind === "ble" ? await loadBleTransport() : await loadHidTransport();
+  const transport = await factory.create();
   const eth = new Eth(transport);
   openConnection = { transport, eth };
   return openConnection;
