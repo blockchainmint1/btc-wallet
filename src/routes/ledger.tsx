@@ -8,7 +8,9 @@ import { SiteFooter } from "@/components/site-footer";
 import {
   connectLedger,
   getLedgerAccountXpub,
-  isLedgerSupported,
+  isHidSupported,
+  isBleSupported,
+  type LedgerTransportKind,
 } from "@/lib/wallet/ledger";
 import { useWalletStore } from "@/lib/wallet/store";
 
@@ -16,7 +18,7 @@ export const Route = createFileRoute("/ledger")({
   head: () => ({
     meta: [
       { title: "Connect Ledger — EVM Wallet" },
-      { name: "description", content: "Connect a Ledger hardware wallet via WebHID. Reveal your ETH account xpub and sign transactions on-device." },
+      { name: "description", content: "Connect a Ledger hardware wallet via USB (WebHID) or Bluetooth. Reveal your ETH account xpub and sign transactions on-device." },
     ],
   }),
   component: LedgerPage,
@@ -25,17 +27,21 @@ export const Route = createFileRoute("/ledger")({
 function LedgerPage() {
   const navigate = useNavigate();
   const unlock = useWalletStore((s) => s.unlock);
-  const [supported, setSupported] = useState<boolean | null>(null);
+  const [hid, setHid] = useState<boolean | null>(null);
+  const [ble, setBle] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<string>("Idle");
 
-  useEffect(() => { isLedgerSupported().then(setSupported); }, []);
+  useEffect(() => {
+    isHidSupported().then(setHid);
+    isBleSupported().then(setBle);
+  }, []);
 
-  async function connect() {
+  async function connect(kind: LedgerTransportKind) {
     setBusy(true);
     try {
-      setStep("Requesting device…");
-      const { eth } = await connectLedger();
+      setStep(kind === "ble" ? "Pairing Bluetooth device…" : "Requesting USB device…");
+      const { eth } = await connectLedger(kind);
       setStep("Reading account public key (confirm on device)…");
       const xpub = await getLedgerAccountXpub(eth);
       unlock({ kind: "ledger", value: xpub });
@@ -48,6 +54,8 @@ function LedgerPage() {
       setBusy(false);
     }
   }
+
+  const nothingSupported = hid === false && ble === false;
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
@@ -72,14 +80,13 @@ function LedgerPage() {
         <Card className="mt-10 p-6">
           <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Requirements</div>
           <ul className="mt-3 space-y-2 text-sm">
-            <li>· Chrome, Edge, Brave, or Opera (WebHID is not in Safari/Firefox)</li>
-            <li>· Ledger connected by USB and unlocked</li>
-            <li>· The <span className="font-mono">Ethereum</span> app open on the device</li>
-            <li>· <span className="font-mono">Blind signing</span> only needed as a fallback for tokens/chains without Ledger clear‑sign support</li>
+            <li>· <span className="font-mono">USB (WebHID)</span> — Chrome / Edge / Brave / Opera on desktop. Connect by USB, unlock, open the Ethereum app.</li>
+            <li>· <span className="font-mono">Bluetooth (Web BLE)</span> — Chrome on Android, or Chrome / Edge on desktop. Works with Nano X, Stax, and Flex. Pair the device, unlock, open the Ethereum app.</li>
+            <li>· <span className="font-mono">Blind signing</span> only needed as a fallback for tokens/chains without Ledger clear-sign support</li>
           </ul>
-          {supported === false && (
+          {nothingSupported && (
             <p className="mt-4 rounded border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-              WebHID is not available in this browser. Try Chrome, Edge, Brave, or Opera.
+              Neither WebHID nor Web Bluetooth is available in this browser. Try Chrome, Edge, Brave, or Opera.
             </p>
           )}
         </Card>
@@ -90,9 +97,24 @@ function LedgerPage() {
           <p className="mt-2 text-xs text-muted-foreground">
             You'll see two confirmation prompts on the device — one for <span className="font-mono">m/44'/60'</span> and one for <span className="font-mono">m/44'/60'/0'</span> (chain code export). Approve both.
           </p>
-          <Button onClick={connect} disabled={busy || supported === false} className="mt-4 font-mono">
-            {busy ? "Working…" : "Connect Ledger →"}
-          </Button>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button onClick={() => connect("hid")} disabled={busy || hid === false} className="font-mono">
+              {busy ? "Working…" : "Connect via USB →"}
+            </Button>
+            <Button
+              onClick={() => connect("ble")}
+              disabled={busy || ble === false}
+              variant="outline"
+              className="font-mono"
+            >
+              {busy ? "Working…" : "Connect via Bluetooth →"}
+            </Button>
+          </div>
+          {ble === false && hid !== false && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Bluetooth not available in this browser. On Android, use Chrome.
+            </p>
+          )}
         </Card>
 
         <div className="mt-10">
