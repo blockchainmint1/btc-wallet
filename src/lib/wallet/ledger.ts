@@ -132,23 +132,16 @@ export async function isLedgerSupported(): Promise<boolean> {
 }
 
 export async function isHidSupported(): Promise<boolean> {
-  if (typeof navigator === "undefined" || !("hid" in navigator)) return false;
-  try {
-    const t = await loadHidTransport();
-    return await t.isSupported();
-  } catch {
-    return false;
-  }
+  if (typeof navigator === "undefined") return false;
+  // Just check for the API. The transport's own isSupported() can return
+  // false in some browsers even when WebHID actually works — we'll surface
+  // any real errors at connect time instead of greying out the button.
+  return "hid" in navigator;
 }
 
 export async function isBleSupported(): Promise<boolean> {
-  if (typeof navigator === "undefined" || !("bluetooth" in navigator)) return false;
-  try {
-    const t = await loadBleTransport();
-    return await t.isSupported();
-  } catch {
-    return false;
-  }
+  if (typeof navigator === "undefined") return false;
+  return "bluetooth" in navigator;
 }
 
 let openConnection: LedgerConnection | null = null;
