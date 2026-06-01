@@ -178,8 +178,8 @@ function BalancesPage() {
       base?: ScanRow;
       totalUsd: number;
     }> = [];
-    for (let i = 0; i < ADDRESSES.length; i++) {
-      const addr = ADDRESSES[i];
+    for (let i = 0; i < addresses.length; i++) {
+      const addr = addresses[i];
       const key = addr.toLowerCase();
       const eth = chains.ethereum.rowsByAddr.get(key);
       const bsc = chains.bsc.rowsByAddr.get(key);
@@ -199,9 +199,9 @@ function BalancesPage() {
     }
     out.sort((a, b) => b.totalUsd - a.totalUsd);
     return out;
-  }, [chains, showAll]);
+  }, [chains, showAll, addresses]);
 
-  const total = ADDRESSES.length;
+  const total = addresses.length;
 
   const exportCsv = () => {
     const headers = [
