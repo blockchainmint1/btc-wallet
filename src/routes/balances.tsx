@@ -119,7 +119,7 @@ function BalancesPage() {
     });
 
     const runChain = async (chainId: ChainId) => {
-      const batches = chunk(ADDRESSES, BATCH_SIZE);
+      const batches = chunk(list, BATCH_SIZE);
       let cursor = 0;
       const next = () => (cursor < batches.length ? batches[cursor++] : null);
 
