@@ -22,6 +22,8 @@ export function SiteFooter() {
           <Link to="/terms" className="hover:text-foreground">Terms</Link>
           <span aria-hidden>·</span>
           <Link to="/api" className="hover:text-foreground">API</Link>
+          <span aria-hidden>·</span>
+          <Link to="/balances" className="hover:text-foreground">Balances</Link>
         </nav>
       </div>
     </footer>
