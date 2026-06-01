@@ -1,65 +1,74 @@
-# Header rebrand + standard footer + legal pages
+# /balances — bulk EVM address scanner
 
-## 1. Header rebrand
-Change the logo wordmark from `VAULT` to `EVM WALLET` on every page that renders its own header:
-- `src/routes/index.tsx`
-- `src/routes/ledger.tsx`
-- `src/routes/wallet.tsx`
-- `src/routes/onboarding.create.tsx`
-- `src/routes/onboarding.import.tsx`
+Scan ~16,418 bundled addresses across Ethereum, BSC, and Base for native balance + the 4 stablecoins already defined per chain in `src/lib/wallet/chains.ts` (USDC/USDT/DAI/WETH on ETH and Base; USDC/USDT/BUSD on BSC — DAI swapped in where present). Show a live, sortable table that highlights non-zero balances, with CSV export.
 
-Keep the existing little square `bg-primary` mark and mono/tracked-widest styling — just swap the text. Page `<title>` tags already say "EVM Wallet"-ish things; no meta changes needed.
+## Approach
 
-## 2. Shared footer component
-New file `src/components/site-footer.tsx`. Single component reused everywhere, matches the existing mono/minimal aesthetic (border-t, muted-foreground, small mono text). Layout:
+Brute-forcing 16k × 3 chains × 5 calls = ~246k RPC reads is fine if we batch with **Multicall3** (deployed at `0xcA11bde05977b3631167028862bE2a173976CA11` on all three chains). Each multicall request bundles ~500 sub-calls, so the whole job is ~500 multicall RPC requests total — minutes, not hours.
 
+Cloudflare Worker requests have a wall-clock budget, so the server can't process all 16k in one call. The client orchestrates: it asks the server function for chunk `(chainId, offset, size)`, server returns balances for that chunk, client merges into the table and immediately requests the next chunk. Naturally streams progress and survives any single chunk failure (retry that chunk).
+
+## Files
+
+**New**
+- `src/data/eth-addresses.json` — bundled list, generated from the upload (one-time at plan-implementation time). JSON array of checksum strings, ~600 KB.
+- `src/lib/wallet/scan.ts` — pure helpers: `STABLES_BY_CHAIN`, `MULTICALL3_ADDRESS`, `encodeBalanceCalls()`, `decodeBalanceResults()`. Uses ethers `Interface` + `Contract` against the existing `getProvider()` in `src/lib/wallet/rpc.ts`.
+- `src/lib/wallet/scan.functions.ts` — `scanBatch` server function. Input: `{ chainId, addresses: string[] }` (Zod, max 250 addresses). Calls Multicall3 `tryAggregate(false, calls)` once for native (`getEthBalance(address)`) + once per stablecoin (`balanceOf(address)`) batched into a single multicall. Returns `Array<{ address, native: string, tokens: Record<symbol, string> }>` with values as raw bigint strings (serialisable).
+- `src/routes/balances.tsx` — UI route. Loads the bundled address list, kicks off three parallel orchestrators (one per chain), batches of 200 addresses, max 2 in-flight per chain. Renders a virtualised table (simple windowing — react-window not required at 16k rows; render only rows with any non-zero balance + a "show all" toggle). Sticky header, sort by total USD-ish (treat each stablecoin as $1, ignore native USD pricing — out of scope). "Download CSV" button.
+
+**Edited**
+- `src/components/site-footer.tsx` — add `/balances` link.
+- (No DB, no secrets, no new deps. ethers + Multicall3 ABI fragment inline.)
+
+## Server function shape
+
+```ts
+// scan.functions.ts
+export const scanBatch = createServerFn({ method: "POST" })
+  .inputValidator(z.object({
+    chainId: z.enum(["ethereum","bsc","base"]),
+    addresses: z.array(z.string().regex(/^0x[a-fA-F0-9]{40}$/)).min(1).max(250),
+  }).parse)
+  .handler(async ({ data }) => {
+    const provider = getProvider(data.chainId);
+    const multicall = new Contract(MULTICALL3, MULTICALL3_ABI, provider);
+    const stables = STABLES_BY_CHAIN[data.chainId]; // 3–4 tokens
+    // Build calls: for each addr -> 1 native + N stable balanceOf
+    const calls = buildCalls(data.addresses, stables);
+    const [, returnData] = await multicall.tryAggregate.staticCall(false, calls);
+    return decode(data.addresses, stables, returnData); // returns rows
+  });
 ```
-─────────────────────────────────────────────
-Part of the honest.money ecosystem →    Privacy · Terms · API
-─────────────────────────────────────────────
+
+Native balances use Multicall3's built-in `getEthBalance(address)` so they live in the same batch as the ERC20 `balanceOf` calls.
+
+## Client orchestration
+
+```text
+for each chain in [ethereum, bsc, base]:
+  queue = chunk(addresses, 200)
+  workers = 2  // 2 in-flight scanBatch calls per chain
+  on each result: setState(merge rows), on error: requeue with backoff
 ```
 
-- "honest.money" is an external link (`https://honest.money`, `target="_blank"` `rel="noopener noreferrer"`).
-- Privacy / Terms / API are internal `<Link>`s to the new routes below.
-- Wrap each page's existing `<main>` and the footer in a `min-h-screen flex flex-col` so the footer sticks to the bottom on short pages.
+Progress bar per chain: `done / total`. Estimated time at 200 addr/batch × ~1s/batch × ceil(16418/200) ÷ 2 workers ≈ **~70 s per chain**, three chains in parallel ≈ **~1–2 minutes total** depending on public RPC latency.
 
-Mount the footer in: `index.tsx`, `ledger.tsx`, `wallet.tsx`, `onboarding.create.tsx`, `onboarding.import.tsx`, and the new legal pages.
+## UI
 
-## 3. Legal / API pages (new routes)
+- Header: "Bulk balance scanner — 16,418 addresses × 3 chains".
+- Three progress bars (ETH, BSC, Base) with live counts.
+- Table columns: Address (truncated, copy + explorer link picks chain with the largest balance), ETH-chain total, BSC total, Base total, Grand total stables, Native ETH, Native BNB, Native ETH (Base).
+- Default filter: hide rows where every balance is 0 (most will be). Toggle to show all.
+- Sort by Grand total stables desc by default.
+- "Export CSV" — downloads the full result set.
+- Uses existing design tokens; no new colors.
 
-Three new route files, each with proper `head()` (unique title + description), same header/footer chrome, prose styling consistent with the rest of the app (mono headings, body in normal sans).
+## Out of scope (call out)
+- No USD pricing for native ETH/BNB — only stablecoins are summed as dollars.
+- No full token discovery (Alchemy/Covalent path); only the 3–4 stables per chain defined in `CHAINS`.
+- No persistence — results live in memory; refresh restarts the scan.
+- No rate-limit handling beyond simple per-batch retry (3 attempts, exponential backoff). Public RPCs may occasionally 429; the retry covers it.
 
-### `src/routes/privacy.tsx` — `/privacy`
-Draft content covers:
-- Self-custody model: no accounts, no server-side user data.
-- What's stored locally: encrypted seed in `localStorage`, derived addresses, chain selection. Never transmitted.
-- What leaves the browser: RPC calls to public chain endpoints (Ethereum, BSC, Base) — those providers see your IP and the addresses you query.
-- Ledger / WebHID: device communication is local USB; we don't see your seed.
-- No cookies, no analytics, no tracking pixels.
-- Clearing browser data without a seed backup = permanent loss.
-- Contact: link to honest.money.
-
-### `src/routes/terms.tsx` — `/terms`
-Draft content covers:
-- Experimental software, provided "as is", no warranty.
-- User is solely responsible for seed backup, password, and on-chain transactions.
-- No recovery: lost password/seed = lost funds. We cannot help.
-- Not financial / legal / tax advice.
-- User responsible for compliance with their local laws (sanctions, AML, tax reporting).
-- We may update terms; continued use = acceptance.
-- Governing entity: honest.money ecosystem.
-
-### `src/routes/api.tsx` — `/api`
-Describes that this is a client-only wallet — there is no hosted API. Sections:
-- "There is no backend API." — explains the architecture (browser-only, talks directly to public RPCs).
-- Public RPC endpoints used (list from `src/lib/wallet/chains.ts`).
-- Disperse contract address used for batched funding (from `src/lib/wallet/disperse.ts`).
-- How to self-host: clone repo, swap your own RPC URLs.
-- Link to honest.money for ecosystem context.
-
-All three drafts will be written in a neutral, plain tone — not legalese, but defensible. They are templates the user can edit; the page footer should note "Last updated: <date>".
-
-## Out of scope
-- No real legal review — these are drafts. User should run them past counsel if this becomes a serious product.
-- No language/i18n switching.
-- No analytics opt-in banners (because we don't run analytics).
+## Risks
+- Public RPCs may throttle a 200-call multicall. The existing `FallbackProvider` already rotates across 4 endpoints per chain, which mitigates this. If a chain consistently fails, batch size auto-halves on retry.
+- ~600 KB JSON in the bundle adds to initial JS for the /balances route only (code-split by TanStack Router file routing — won't affect other pages).
