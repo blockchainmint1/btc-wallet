@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { formatUnits } from "ethers";
-import addressList from "@/data/eth-addresses.json";
+import { formatUnits, getAddress } from "ethers";
 import { CHAINS, type ChainId } from "@/lib/wallet/chains";
 import { getStables, type ScanRow } from "@/lib/wallet/scan";
 import { scanBatch } from "@/lib/wallet/scan.functions";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/balances")({
@@ -25,7 +25,26 @@ export const Route = createFileRoute("/balances")({
 const CHAIN_IDS: ChainId[] = ["ethereum", "bsc", "base"];
 const BATCH_SIZE = 200;
 const WORKERS_PER_CHAIN = 2;
-const ADDRESSES = addressList as string[];
+
+function parseAddresses(text: string): { addresses: string[]; invalid: number } {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  let invalid = 0;
+  for (const raw of text.split(/[\s,;]+/)) {
+    const t = raw.trim();
+    if (!t) continue;
+    try {
+      const a = getAddress(t);
+      if (!seen.has(a.toLowerCase())) {
+        seen.add(a.toLowerCase());
+        out.push(a);
+      }
+    } catch {
+      invalid++;
+    }
+  }
+  return { addresses: out, invalid };
+}
 
 type ChainData = {
   rowsByAddr: Map<string, ScanRow>;
