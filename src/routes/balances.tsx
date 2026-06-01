@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { formatUnits } from "ethers";
-import addressList from "@/data/eth-addresses.json";
+import { formatUnits, getAddress } from "ethers";
 import { CHAINS, type ChainId } from "@/lib/wallet/chains";
 import { getStables, type ScanRow } from "@/lib/wallet/scan";
 import { scanBatch } from "@/lib/wallet/scan.functions";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
 import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/balances")({
@@ -25,7 +25,26 @@ export const Route = createFileRoute("/balances")({
 const CHAIN_IDS: ChainId[] = ["ethereum", "bsc", "base"];
 const BATCH_SIZE = 200;
 const WORKERS_PER_CHAIN = 2;
-const ADDRESSES = addressList as string[];
+
+function parseAddresses(text: string): { addresses: string[]; invalid: number } {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  let invalid = 0;
+  for (const raw of text.split(/[\s,;]+/)) {
+    const t = raw.trim();
+    if (!t) continue;
+    try {
+      const a = getAddress(t);
+      if (!seen.has(a.toLowerCase())) {
+        seen.add(a.toLowerCase());
+        out.push(a);
+      }
+    } catch {
+      invalid++;
+    }
+  }
+  return { addresses: out, invalid };
+}
 
 type ChainData = {
   rowsByAddr: Map<string, ScanRow>;
@@ -76,9 +95,21 @@ function BalancesPage() {
     base: { rowsByAddr: new Map(), done: 0, errors: 0 },
   }));
   const [showAll, setShowAll] = useState(false);
+  const [inputText, setInputText] = useState("");
+  const [addresses, setAddresses] = useState<string[]>([]);
   const cancelRef = useRef(false);
 
+  const parsed = useMemo(() => parseAddresses(inputText), [inputText]);
+
+  const handleFile = async (file: File) => {
+    const text = await file.text();
+    setInputText(text);
+  };
+
   const start = useCallback(async () => {
+    const list = parsed.addresses;
+    if (list.length === 0) return;
+    setAddresses(list);
     setStatus("running");
     cancelRef.current = false;
     setChains({
@@ -88,7 +119,7 @@ function BalancesPage() {
     });
 
     const runChain = async (chainId: ChainId) => {
-      const batches = chunk(ADDRESSES, BATCH_SIZE);
+      const batches = chunk(list, BATCH_SIZE);
       let cursor = 0;
       const next = () => (cursor < batches.length ? batches[cursor++] : null);
 
@@ -131,7 +162,7 @@ function BalancesPage() {
 
     await Promise.all(CHAIN_IDS.map(runChain));
     setStatus("done");
-  }, [scan]);
+  }, [scan, parsed]);
 
   const stop = () => {
     cancelRef.current = true;
@@ -147,8 +178,8 @@ function BalancesPage() {
       base?: ScanRow;
       totalUsd: number;
     }> = [];
-    for (let i = 0; i < ADDRESSES.length; i++) {
-      const addr = ADDRESSES[i];
+    for (let i = 0; i < addresses.length; i++) {
+      const addr = addresses[i];
       const key = addr.toLowerCase();
       const eth = chains.ethereum.rowsByAddr.get(key);
       const bsc = chains.bsc.rowsByAddr.get(key);
@@ -168,9 +199,9 @@ function BalancesPage() {
     }
     out.sort((a, b) => b.totalUsd - a.totalUsd);
     return out;
-  }, [chains, showAll]);
+  }, [chains, showAll, addresses]);
 
-  const total = ADDRESSES.length;
+  const total = addresses.length;
 
   const exportCsv = () => {
     const headers = [
@@ -217,14 +248,57 @@ function BalancesPage() {
             Bulk balance scanner
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {total.toLocaleString()} addresses × 3 chains (Ethereum, BSC, Base). Native +
-            stablecoins via Multicall3. Public RPCs, may take 1–3 minutes.
+            Paste or upload a list of EVM addresses to scan against Ethereum, BSC,
+            and Base. Native + stablecoin balances via Multicall3.
           </p>
         </header>
 
+        <Card className="mb-6">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Addresses</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Textarea
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="0xabc...&#10;0xdef..."
+              className="min-h-[140px] font-mono text-xs"
+              disabled={status === "running"}
+            />
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <label className="cursor-pointer rounded border border-input bg-background px-3 py-1.5 text-foreground hover:bg-accent">
+                Upload file
+                <input
+                  type="file"
+                  accept=".txt,.csv,.json,text/plain,text/csv,application/json"
+                  className="hidden"
+                  disabled={status === "running"}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={status === "running" || !inputText}
+                onClick={() => setInputText("")}
+              >
+                Clear
+              </Button>
+              <span>
+                {parsed.addresses.length.toLocaleString()} valid
+                {parsed.invalid > 0 && ` · ${parsed.invalid} invalid`}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="mb-6 flex flex-wrap items-center gap-3">
           {status !== "running" ? (
-            <Button onClick={start}>
+            <Button onClick={start} disabled={parsed.addresses.length === 0}>
               {status === "idle" ? "Start scan" : "Re-run scan"}
             </Button>
           ) : (
@@ -241,6 +315,11 @@ function BalancesPage() {
             />
             Show zero-balance rows
           </label>
+          {total > 0 && (
+            <span className="text-xs text-muted-foreground">
+              Scanning {total.toLocaleString()} addresses
+            </span>
+          )}
         </div>
 
         <div className="mb-6 grid gap-3 sm:grid-cols-3">
