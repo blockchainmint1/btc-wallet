@@ -95,7 +95,16 @@ function BalancesPage() {
     base: { rowsByAddr: new Map(), done: 0, errors: 0 },
   }));
   const [showAll, setShowAll] = useState(false);
+  const [inputText, setInputText] = useState("");
+  const [addresses, setAddresses] = useState<string[]>([]);
   const cancelRef = useRef(false);
+
+  const parsed = useMemo(() => parseAddresses(inputText), [inputText]);
+
+  const handleFile = async (file: File) => {
+    const text = await file.text();
+    setInputText(text);
+  };
 
   const start = useCallback(async () => {
     setStatus("running");
