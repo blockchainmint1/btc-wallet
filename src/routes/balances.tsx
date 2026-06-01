@@ -162,7 +162,7 @@ function BalancesPage() {
 
     await Promise.all(CHAIN_IDS.map(runChain));
     setStatus("done");
-  }, [scan]);
+  }, [scan, parsed]);
 
   const stop = () => {
     cancelRef.current = true;
