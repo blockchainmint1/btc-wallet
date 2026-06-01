@@ -1,0 +1,347 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatUnits } from "ethers";
+import addressList from "@/data/eth-addresses.json";
+import { CHAINS, type ChainId } from "@/lib/wallet/chains";
+import { getStables, type ScanRow } from "@/lib/wallet/scan";
+import { scanBatch } from "@/lib/wallet/scan.functions";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SiteFooter } from "@/components/site-footer";
+
+export const Route = createFileRoute("/balances")({
+  head: () => ({
+    meta: [
+      { title: "Bulk EVM Balance Scanner" },
+      { name: "description", content: "Scan thousands of EVM addresses for native and stablecoin balances on Ethereum, BSC, and Base." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: BalancesPage,
+});
+
+const CHAIN_IDS: ChainId[] = ["ethereum", "bsc", "base"];
+const BATCH_SIZE = 200;
+const WORKERS_PER_CHAIN = 2;
+const ADDRESSES = addressList as string[];
+
+type ChainData = {
+  rowsByAddr: Map<string, ScanRow>;
+  done: number;
+  errors: number;
+};
+
+type Status = "idle" | "running" | "done";
+
+function chunk<T>(arr: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+function fmtNative(raw: string) {
+  if (raw === "0") return "0";
+  const n = Number(formatUnits(raw, 18));
+  if (n === 0) return "0";
+  if (n < 0.0001) return n.toExponential(2);
+  return n.toFixed(6).replace(/\.?0+$/, "");
+}
+
+function fmtToken(raw: string, decimals: number) {
+  if (raw === "0") return "0";
+  const n = Number(formatUnits(raw, decimals));
+  if (n === 0) return "0";
+  if (n < 0.01) return n.toFixed(4);
+  return n.toFixed(2);
+}
+
+function rowStableUsd(row: ScanRow | undefined, chainId: ChainId): number {
+  if (!row) return 0;
+  let sum = 0;
+  for (const t of getStables(chainId)) {
+    const v = row.tokens[t.symbol];
+    if (v && v !== "0") sum += Number(formatUnits(v, t.decimals));
+  }
+  return sum;
+}
+
+function BalancesPage() {
+  const scan = useServerFn(scanBatch);
+  const [status, setStatus] = useState<Status>("idle");
+  const [chains, setChains] = useState<Record<ChainId, ChainData>>(() => ({
+    ethereum: { rowsByAddr: new Map(), done: 0, errors: 0 },
+    bsc: { rowsByAddr: new Map(), done: 0, errors: 0 },
+    base: { rowsByAddr: new Map(), done: 0, errors: 0 },
+  }));
+  const [showAll, setShowAll] = useState(false);
+  const cancelRef = useRef(false);
+
+  const start = useCallback(async () => {
+    setStatus("running");
+    cancelRef.current = false;
+    setChains({
+      ethereum: { rowsByAddr: new Map(), done: 0, errors: 0 },
+      bsc: { rowsByAddr: new Map(), done: 0, errors: 0 },
+      base: { rowsByAddr: new Map(), done: 0, errors: 0 },
+    });
+
+    const runChain = async (chainId: ChainId) => {
+      const batches = chunk(ADDRESSES, BATCH_SIZE);
+      let cursor = 0;
+      const next = () => (cursor < batches.length ? batches[cursor++] : null);
+
+      const worker = async () => {
+        while (!cancelRef.current) {
+          const b = next();
+          if (!b) break;
+          let attempt = 0;
+          let success = false;
+          while (attempt < 3 && !cancelRef.current && !success) {
+            try {
+              const rows = await scan({ data: { chainId, addresses: b } });
+              setChains((prev) => {
+                const cd = prev[chainId];
+                const map = new Map(cd.rowsByAddr);
+                for (const r of rows) map.set(r.address.toLowerCase(), r);
+                return {
+                  ...prev,
+                  [chainId]: { ...cd, rowsByAddr: map, done: cd.done + b.length },
+                };
+              });
+              success = true;
+            } catch (e) {
+              attempt++;
+              if (attempt >= 3) {
+                setChains((prev) => ({
+                  ...prev,
+                  [chainId]: { ...prev[chainId], errors: prev[chainId].errors + b.length, done: prev[chainId].done + b.length },
+                }));
+              } else {
+                await new Promise((r) => setTimeout(r, 1000 * attempt));
+              }
+            }
+          }
+        }
+      };
+
+      await Promise.all(Array.from({ length: WORKERS_PER_CHAIN }, () => worker()));
+    };
+
+    await Promise.all(CHAIN_IDS.map(runChain));
+    setStatus("done");
+  }, [scan]);
+
+  const stop = () => {
+    cancelRef.current = true;
+    setStatus("done");
+  };
+
+  // Build display rows
+  const displayRows = useMemo(() => {
+    const out: Array<{
+      address: string;
+      eth?: ScanRow;
+      bsc?: ScanRow;
+      base?: ScanRow;
+      totalUsd: number;
+    }> = [];
+    for (let i = 0; i < ADDRESSES.length; i++) {
+      const addr = ADDRESSES[i];
+      const key = addr.toLowerCase();
+      const eth = chains.ethereum.rowsByAddr.get(key);
+      const bsc = chains.bsc.rowsByAddr.get(key);
+      const base = chains.base.rowsByAddr.get(key);
+      const totalUsd =
+        rowStableUsd(eth, "ethereum") +
+        rowStableUsd(bsc, "bsc") +
+        rowStableUsd(base, "base");
+      const hasAny =
+        totalUsd > 0 ||
+        (eth && eth.native !== "0") ||
+        (bsc && bsc.native !== "0") ||
+        (base && base.native !== "0");
+      if (showAll || hasAny) {
+        out.push({ address: addr, eth, bsc, base, totalUsd });
+      }
+    }
+    out.sort((a, b) => b.totalUsd - a.totalUsd);
+    return out;
+  }, [chains, showAll]);
+
+  const total = ADDRESSES.length;
+
+  const exportCsv = () => {
+    const headers = [
+      "address",
+      "eth_native",
+      ...getStables("ethereum").map((t) => `eth_${t.symbol}`),
+      "bsc_native",
+      ...getStables("bsc").map((t) => `bsc_${t.symbol}`),
+      "base_native",
+      ...getStables("base").map((t) => `base_${t.symbol}`),
+      "stable_usd_total",
+    ];
+    const lines = [headers.join(",")];
+    for (const r of displayRows) {
+      const cells: string[] = [r.address];
+      const push = (row: ScanRow | undefined, chainId: ChainId) => {
+        cells.push(row ? fmtNative(row.native) : "");
+        for (const t of getStables(chainId)) {
+          cells.push(row ? fmtToken(row.tokens[t.symbol] ?? "0", t.decimals) : "");
+        }
+      };
+      push(r.eth, "ethereum");
+      push(r.bsc, "bsc");
+      push(r.base, "base");
+      cells.push(r.totalUsd.toFixed(2));
+      lines.push(cells.join(","));
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `balances-${Date.now()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  useEffect(() => () => { cancelRef.current = true; }, []);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+        <header className="mb-6">
+          <h1 className="font-mono text-2xl font-bold tracking-tight">
+            Bulk balance scanner
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {total.toLocaleString()} addresses × 3 chains (Ethereum, BSC, Base). Native +
+            stablecoins via Multicall3. Public RPCs, may take 1–3 minutes.
+          </p>
+        </header>
+
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          {status !== "running" ? (
+            <Button onClick={start}>
+              {status === "idle" ? "Start scan" : "Re-run scan"}
+            </Button>
+          ) : (
+            <Button variant="destructive" onClick={stop}>Stop</Button>
+          )}
+          <Button variant="outline" onClick={exportCsv} disabled={displayRows.length === 0}>
+            Export CSV
+          </Button>
+          <label className="ml-2 flex items-center gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={showAll}
+              onChange={(e) => setShowAll(e.target.checked)}
+            />
+            Show zero-balance rows
+          </label>
+        </div>
+
+        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+          {CHAIN_IDS.map((id) => {
+            const cd = chains[id];
+            const pct = total ? Math.round((cd.done / total) * 100) : 0;
+            return (
+              <Card key={id}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm uppercase tracking-wider">
+                    {CHAINS[id].name}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Progress value={pct} />
+                  <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+                    <span>{cd.done.toLocaleString()} / {total.toLocaleString()}</span>
+                    <span>
+                      {pct}%{cd.errors > 0 && ` · ${cd.errors} failed`}
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">
+              Results — {displayRows.length.toLocaleString()} {showAll ? "rows" : "non-zero rows"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="overflow-x-auto p-0">
+            <table className="w-full text-sm">
+              <thead className="sticky top-0 border-b bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="p-2">Address</th>
+                  <th className="p-2 text-right">ETH</th>
+                  <th className="p-2 text-right">ETH stables</th>
+                  <th className="p-2 text-right">BNB</th>
+                  <th className="p-2 text-right">BSC stables</th>
+                  <th className="p-2 text-right">Base ETH</th>
+                  <th className="p-2 text-right">Base stables</th>
+                  <th className="p-2 text-right">$ total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {displayRows.slice(0, 2000).map((r) => (
+                  <tr key={r.address} className="border-b hover:bg-muted/30">
+                    <td className="p-2 font-mono text-xs">
+                      <a
+                        href={`https://etherscan.io/address/${r.address}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline"
+                      >
+                        {r.address.slice(0, 8)}…{r.address.slice(-6)}
+                      </a>
+                    </td>
+                    <td className="p-2 text-right font-mono">{r.eth ? fmtNative(r.eth.native) : "—"}</td>
+                    <td className="p-2 text-right font-mono">
+                      {r.eth ? rowStableUsd(r.eth, "ethereum").toFixed(2) : "—"}
+                    </td>
+                    <td className="p-2 text-right font-mono">{r.bsc ? fmtNative(r.bsc.native) : "—"}</td>
+                    <td className="p-2 text-right font-mono">
+                      {r.bsc ? rowStableUsd(r.bsc, "bsc").toFixed(2) : "—"}
+                    </td>
+                    <td className="p-2 text-right font-mono">{r.base ? fmtNative(r.base.native) : "—"}</td>
+                    <td className="p-2 text-right font-mono">
+                      {r.base ? rowStableUsd(r.base, "base").toFixed(2) : "—"}
+                    </td>
+                    <td className="p-2 text-right font-mono font-semibold">
+                      ${r.totalUsd.toFixed(2)}
+                    </td>
+                  </tr>
+                ))}
+                {displayRows.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="p-6 text-center text-sm text-muted-foreground">
+                      {status === "idle"
+                        ? "Click Start scan to begin."
+                        : status === "running"
+                          ? "Scanning… results appear as they arrive."
+                          : "No non-zero balances found."}
+                    </td>
+                  </tr>
+                )}
+                {displayRows.length > 2000 && (
+                  <tr>
+                    <td colSpan={8} className="p-3 text-center text-xs text-muted-foreground">
+                      Showing top 2,000 of {displayRows.length.toLocaleString()}. Export CSV for the full set.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
