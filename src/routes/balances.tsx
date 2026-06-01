@@ -107,6 +107,9 @@ function BalancesPage() {
   };
 
   const start = useCallback(async () => {
+    const list = parsed.addresses;
+    if (list.length === 0) return;
+    setAddresses(list);
     setStatus("running");
     cancelRef.current = false;
     setChains({
