@@ -248,14 +248,57 @@ function BalancesPage() {
             Bulk balance scanner
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {total.toLocaleString()} addresses × 3 chains (Ethereum, BSC, Base). Native +
-            stablecoins via Multicall3. Public RPCs, may take 1–3 minutes.
+            Paste or upload a list of EVM addresses to scan against Ethereum, BSC,
+            and Base. Native + stablecoin balances via Multicall3.
           </p>
         </header>
 
+        <Card className="mb-6">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Addresses</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Textarea
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="0xabc...&#10;0xdef..."
+              className="min-h-[140px] font-mono text-xs"
+              disabled={status === "running"}
+            />
+            <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+              <label className="cursor-pointer rounded border border-input bg-background px-3 py-1.5 text-foreground hover:bg-accent">
+                Upload file
+                <input
+                  type="file"
+                  accept=".txt,.csv,.json,text/plain,text/csv,application/json"
+                  className="hidden"
+                  disabled={status === "running"}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleFile(f);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={status === "running" || !inputText}
+                onClick={() => setInputText("")}
+              >
+                Clear
+              </Button>
+              <span>
+                {parsed.addresses.length.toLocaleString()} valid
+                {parsed.invalid > 0 && ` · ${parsed.invalid} invalid`}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+
         <div className="mb-6 flex flex-wrap items-center gap-3">
           {status !== "running" ? (
-            <Button onClick={start}>
+            <Button onClick={start} disabled={parsed.addresses.length === 0}>
               {status === "idle" ? "Start scan" : "Re-run scan"}
             </Button>
           ) : (
@@ -272,6 +315,11 @@ function BalancesPage() {
             />
             Show zero-balance rows
           </label>
+          {total > 0 && (
+            <span className="text-xs text-muted-foreground">
+              Scanning {total.toLocaleString()} addresses
+            </span>
+          )}
         </div>
 
         <div className="mb-6 grid gap-3 sm:grid-cols-3">
