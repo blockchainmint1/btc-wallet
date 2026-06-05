@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { SiteFooter } from "@/components/site-footer";
+
 import { SiteHeader } from "@/components/site-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { CURRENT_VERSION } from "@/lib/version";
@@ -11,6 +11,14 @@ type ChangelogEntry = {
 };
 
 const ENTRIES: ChangelogEntry[] = [
+  {
+    version: "v1.4.1",
+    date: "2025-06-05",
+    changes: [
+      "Unified site footer across all pages via root layout",
+      "Bumped version badge to v1.4.1",
+    ],
+  },
   {
     version: "v1.4.0",
     date: "2025-06-05",
@@ -141,7 +149,7 @@ function ChangeLogPage() {
         </div>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

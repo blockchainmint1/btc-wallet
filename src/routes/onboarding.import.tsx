@@ -11,7 +11,7 @@ import { isValidMnemonic } from "@/lib/wallet/hd";
 import { normalizePrivateKey, serializeSecret } from "@/lib/wallet/secret";
 import { saveEncryptedSeed } from "@/lib/wallet/storage";
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
-import { SiteFooter } from "@/components/site-footer";
+
 
 export const Route = createFileRoute("/onboarding/import")({
   head: () => ({ meta: [{ title: "Import wallet — EVM Wallet" }] }),
@@ -165,7 +165,7 @@ function ImportPage() {
         </Card>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

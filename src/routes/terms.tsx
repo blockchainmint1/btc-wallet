@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { SiteFooter } from "@/components/site-footer";
+
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
@@ -122,7 +122,7 @@ function TermsPage() {
         </section>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { SiteHeader } from "@/components/site-header";
-import { SiteFooter } from "@/components/site-footer";
+
 import {
   connectLedger,
   getLedgerAccountXpub,
@@ -116,7 +116,7 @@ function LedgerPage() {
         </div>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

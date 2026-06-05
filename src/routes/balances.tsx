@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { SiteFooter } from "@/components/site-footer";
+
 
 export const Route = createFileRoute("/balances")({
   head: () => ({
@@ -421,7 +421,7 @@ function BalancesPage() {
           </CardContent>
         </Card>
       </main>
-      <SiteFooter />
+
     </div>
   );
 }

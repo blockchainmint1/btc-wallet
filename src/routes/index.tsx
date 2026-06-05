@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SiteFooter } from "@/components/site-footer";
+
 import { decryptString } from "@/lib/wallet/crypto";
 import { deserializeSecret } from "@/lib/wallet/secret";
 import { loadEncryptedSeed } from "@/lib/wallet/storage";
@@ -119,7 +119,7 @@ function Home() {
         </div>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

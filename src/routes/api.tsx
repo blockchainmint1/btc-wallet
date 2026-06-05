@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { SiteFooter } from "@/components/site-footer";
+
 import { CHAIN_LIST } from "@/lib/wallet/chains";
 
 export const Route = createFileRoute("/api")({
@@ -109,7 +109,7 @@ function ApiPage() {
         </section>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }
