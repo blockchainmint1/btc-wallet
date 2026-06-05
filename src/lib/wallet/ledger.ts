@@ -8,7 +8,7 @@ import type Transport from "@ledgerhq/hw-transport";
 // Install it eagerly on both `globalThis` and `window` before any Ledger code
 // runs, otherwise the first device call fails with
 // "Cannot read properties of undefined (reading 'alloc')".
-{
+function installBufferPolyfill() {
   const g = globalThis as unknown as { Buffer?: typeof BufferPolyfill };
   if (!g.Buffer) g.Buffer = BufferPolyfill;
   if (typeof window !== "undefined") {
@@ -16,6 +16,7 @@ import type Transport from "@ledgerhq/hw-transport";
     if (!w.Buffer) w.Buffer = BufferPolyfill;
   }
 }
+installBufferPolyfill();
 
 export type LedgerTransportKind = "hid" | "ble";
 
