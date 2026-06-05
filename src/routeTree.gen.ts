@@ -13,6 +13,7 @@ import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as LedgerRouteImport } from './routes/ledger'
+import { Route as ChangeLogRouteImport } from './routes/change-log'
 import { Route as BalancesRouteImport } from './routes/balances'
 import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
@@ -37,6 +38,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const LedgerRoute = LedgerRouteImport.update({
   id: '/ledger',
   path: '/ledger',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChangeLogRoute = ChangeLogRouteImport.update({
+  id: '/change-log',
+  path: '/change-log',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BalancesRoute = BalancesRouteImport.update({
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api': typeof ApiRoute
   '/balances': typeof BalancesRoute
+  '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api': typeof ApiRoute
   '/balances': typeof BalancesRoute
+  '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api': typeof ApiRoute
   '/balances': typeof BalancesRoute
+  '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api'
     | '/balances'
+    | '/change-log'
     | '/ledger'
     | '/privacy'
     | '/terms'
@@ -116,6 +126,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api'
     | '/balances'
+    | '/change-log'
     | '/ledger'
     | '/privacy'
     | '/terms'
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api'
     | '/balances'
+    | '/change-log'
     | '/ledger'
     | '/privacy'
     | '/terms'
@@ -139,6 +151,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiRoute: typeof ApiRoute
   BalancesRoute: typeof BalancesRoute
+  ChangeLogRoute: typeof ChangeLogRoute
   LedgerRoute: typeof LedgerRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
@@ -175,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/ledger'
       fullPath: '/ledger'
       preLoaderRoute: typeof LedgerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/change-log': {
+      id: '/change-log'
+      path: '/change-log'
+      fullPath: '/change-log'
+      preLoaderRoute: typeof ChangeLogRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/balances': {
@@ -219,6 +239,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiRoute: ApiRoute,
   BalancesRoute: BalancesRoute,
+  ChangeLogRoute: ChangeLogRoute,
   LedgerRoute: LedgerRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
@@ -229,3 +250,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

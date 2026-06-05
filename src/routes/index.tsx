@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { CURRENT_VERSION } from "./change-log";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -59,7 +60,7 @@ function Home() {
             <span className="inline-block h-2 w-2 bg-primary" />
             EVM WALLET
           </div>
-          <span className="font-mono text-xs text-muted-foreground">v1.0 · ETH · BSC · BASE</span>
+          <span className="font-mono text-xs text-muted-foreground">{CURRENT_VERSION} · ETH · BSC · BASE · ZCU</span>
         </div>
       </header>
 
