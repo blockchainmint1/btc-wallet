@@ -1,6 +1,5 @@
 // Ledger hardware wallet integration (WebHID + Web Bluetooth).
 // Reads ETH account xpub from device, derives addresses, and signs transactions.
-import { Buffer as BufferPolyfill } from "buffer";
 import type EthType from "@ledgerhq/hw-app-eth";
 import type Transport from "@ledgerhq/hw-transport";
 
@@ -8,15 +7,14 @@ import type Transport from "@ledgerhq/hw-transport";
 // Install it eagerly on both `globalThis` and `window` before any Ledger code
 // runs, otherwise the first device call fails with
 // "Cannot read properties of undefined (reading 'alloc')".
-function installBufferPolyfill() {
-  const g = globalThis as unknown as { Buffer?: typeof BufferPolyfill };
-  if (!g.Buffer) g.Buffer = BufferPolyfill;
-  if (typeof window !== "undefined") {
-    const w = window as unknown as { Buffer?: typeof BufferPolyfill };
-    if (!w.Buffer) w.Buffer = BufferPolyfill;
-  }
+async function installBufferPolyfill() {
+  if (typeof window === "undefined") return;
+  const g = globalThis as unknown as { Buffer?: unknown };
+  if (g.Buffer) return;
+  const mod = await import("buffer");
+  g.Buffer = mod.Buffer;
+  (window as unknown as { Buffer?: unknown }).Buffer = mod.Buffer;
 }
-installBufferPolyfill();
 
 export type LedgerTransportKind = "hid" | "ble";
 
