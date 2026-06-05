@@ -111,6 +111,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
@@ -119,6 +120,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SiteHeader />
       <Outlet />
+      <SiteFooter />
     </QueryClientProvider>
   );
 }
