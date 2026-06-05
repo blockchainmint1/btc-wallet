@@ -1,4 +1,4 @@
-export type ChainId = "ethereum" | "bsc" | "base";
+export type ChainId = "ethereum" | "bsc" | "base" | "zerochill";
 
 export type ChainInfo = {
   id: ChainId;
