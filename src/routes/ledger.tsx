@@ -8,9 +8,13 @@ import { SiteHeader } from "@/components/site-header";
 
 import {
   connectLedger,
+  explainLedgerError,
+  getLedgerDiagnostics,
   getLedgerAccountXpub,
   isHidSupported,
   isBleSupported,
+  listenLedgerDiagnostics,
+  type LedgerDiagnostic,
   type LedgerTransportKind,
 } from "@/lib/wallet/ledger";
 import { useWalletStore } from "@/lib/wallet/store";
@@ -32,14 +36,19 @@ function LedgerPage() {
   const [ble, setBle] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<string>("Idle");
+  const [lastError, setLastError] = useState<string | null>(null);
+  const [diagnostics, setDiagnostics] = useState<LedgerDiagnostic[]>([]);
 
   useEffect(() => {
     isHidSupported().then(setHid);
     isBleSupported().then(setBle);
+    setDiagnostics(getLedgerDiagnostics());
+    return listenLedgerDiagnostics(() => setDiagnostics(getLedgerDiagnostics()));
   }, []);
 
   async function connect(kind: LedgerTransportKind) {
     setBusy(true);
+    setLastError(null);
     try {
       setStep(kind === "ble" ? "Pairing Bluetooth device…" : "Requesting USB device…");
       const { eth } = await connectLedger(kind);
@@ -49,7 +58,9 @@ function LedgerPage() {
       toast.success("Ledger connected");
       navigate({ to: "/wallet" });
     } catch (e) {
-      toast.error((e as Error).message || "Failed to connect");
+      const message = explainLedgerError(e, kind);
+      setLastError(message);
+      toast.error(message);
       setStep("Idle");
     } finally {
       setBusy(false);
@@ -86,6 +97,11 @@ function LedgerPage() {
         <Card className="mt-6 p-6">
           <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Status</div>
           <p className="mt-3 font-mono text-sm">{busy ? step : "Ready"}</p>
+          {lastError && (
+            <p className="mt-3 rounded border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+              {lastError}
+            </p>
+          )}
           <p className="mt-2 text-xs text-muted-foreground">
             You'll see two confirmation prompts on the device — one for <span className="font-mono">m/44'/60'</span> and one for <span className="font-mono">m/44'/60'/0'</span> (chain code export). Approve both.
           </p>
@@ -107,6 +123,23 @@ function LedgerPage() {
               Bluetooth not available in this browser. On Android, use Chrome.
             </p>
           )}
+        </Card>
+
+        <Card className="mt-6 p-6">
+          <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Diagnostics</div>
+          <div className="mt-3 max-h-56 space-y-2 overflow-auto rounded border bg-muted/20 p-3 font-mono text-xs">
+            {diagnostics.length === 0 ? (
+              <p className="text-muted-foreground">No Ledger diagnostics yet.</p>
+            ) : (
+              diagnostics.slice(-12).map((entry) => (
+                <div key={`${entry.at}-${entry.message}`} className={entry.level === "error" ? "text-destructive" : "text-muted-foreground"}>
+                  <span>{new Date(entry.at).toLocaleTimeString()}</span>
+                  <span> · {entry.level}</span>
+                  <span> · {entry.message}</span>
+                </div>
+              ))
+            )}
+          </div>
         </Card>
 
         <div className="mt-10">
