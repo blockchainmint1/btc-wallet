@@ -119,7 +119,7 @@ function BalancesPage() {
       base: { rowsByAddr: new Map(), done: 0, errors: 0 },
     });
 
-    const runChain = async (chainId: ChainId) => {
+    const runChain = async (chainId: ScanChainId) => {
       const batches = chunk(list, BATCH_SIZE);
       let cursor = 0;
       const next = () => (cursor < batches.length ? batches[cursor++] : null);
