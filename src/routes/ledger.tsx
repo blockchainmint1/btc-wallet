@@ -43,7 +43,10 @@ function LedgerPage() {
     isHidSupported().then(setHid);
     isBleSupported().then(setBle);
     setDiagnostics(getLedgerDiagnostics());
-    return listenLedgerDiagnostics(() => setDiagnostics(getLedgerDiagnostics()));
+    const stopListening = listenLedgerDiagnostics(() => setDiagnostics(getLedgerDiagnostics()));
+    return () => {
+      stopListening();
+    };
   }, []);
 
   async function connect(kind: LedgerTransportKind) {
