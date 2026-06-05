@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.4.2",
+    date: "2026-06-05",
+    changes: [
+      "Fixed Ledger 'Cannot read properties of undefined (reading alloc)' error",
+      "Buffer polyfill now installed via dynamic import before every Ledger transport load",
+    ],
+  },
+  {
     version: "v1.4.1",
     date: "2025-06-05",
     changes: [
