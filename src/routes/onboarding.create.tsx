@@ -153,7 +153,7 @@ function CreatePage() {
         )}
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

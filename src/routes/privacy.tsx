@@ -104,7 +104,7 @@ function PrivacyPage() {
         </section>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

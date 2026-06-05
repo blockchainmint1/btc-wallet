@@ -116,7 +116,7 @@ function LedgerPage() {
         </div>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

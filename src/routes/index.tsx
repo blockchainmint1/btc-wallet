@@ -119,7 +119,7 @@ function Home() {
         </div>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

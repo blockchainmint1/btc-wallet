@@ -141,7 +141,7 @@ function ChangeLogPage() {
         </div>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

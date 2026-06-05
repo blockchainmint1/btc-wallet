@@ -165,7 +165,7 @@ function ImportPage() {
         </Card>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

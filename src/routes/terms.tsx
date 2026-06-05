@@ -122,7 +122,7 @@ function TermsPage() {
         </section>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

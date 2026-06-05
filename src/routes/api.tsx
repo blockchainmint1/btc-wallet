@@ -109,7 +109,7 @@ function ApiPage() {
         </section>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

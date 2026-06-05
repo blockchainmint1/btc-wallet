@@ -421,7 +421,7 @@ function BalancesPage() {
           </CardContent>
         </Card>
       </main>
-      <SiteFooter />
+
     </div>
   );
 }

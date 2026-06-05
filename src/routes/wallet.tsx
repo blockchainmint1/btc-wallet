@@ -232,7 +232,7 @@ function WalletPage() {
         </div>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }
