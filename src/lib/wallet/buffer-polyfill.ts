@@ -16,9 +16,10 @@ export type LedgerBufferPolyfillStatus = {
 };
 
 export async function installLedgerBufferPolyfill(): Promise<LedgerBufferPolyfillStatus> {
-  // Use the browser Buffer package directly. The trailing slash is intentional:
-  // it resolves to the npm package instead of the runtime's Node builtin stub.
-  const { Buffer } = (await import("buffer")) as BufferModule;
+  // Import the package file path, not the built-in specifier `buffer`.
+  // Production can externalize `buffer` to an empty browser stub, but
+  // `buffer/index.js` resolves to the feross/browser Buffer implementation.
+  const { Buffer } = (await import("buffer/index.js")) as BufferModule;
   const g = globalThis as unknown as { Buffer?: unknown; global?: unknown };
   const w = (typeof window !== "undefined" ? window : g) as unknown as {
     Buffer?: unknown;
