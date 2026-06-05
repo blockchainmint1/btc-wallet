@@ -7,6 +7,7 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
+import { nodePolyfills } from "vite-plugin-node-polyfills";
 
 const browserBufferPath = fileURLToPath(new URL("./node_modules/buffer/index.js", import.meta.url));
 
@@ -48,9 +49,20 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    plugins: [forceBrowserBuffer()],
+    plugins: [
+      forceBrowserBuffer(),
+      nodePolyfills({
+        include: ["buffer"],
+        globals: {
+          Buffer: true,
+          global: true,
+          process: false,
+        },
+        protocolImports: true,
+      }),
+    ],
     optimizeDeps: {
-      include: ["buffer"],
+      include: ["buffer", "vite-plugin-node-polyfills/shims/buffer"],
     },
     ssr: {
       noExternal: ["buffer"],
