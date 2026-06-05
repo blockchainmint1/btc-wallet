@@ -16,14 +16,11 @@ async function installBufferPolyfill() {
     w.global = g;
     return;
   }
-  const mod = await import("buffer");
-  const Buffer = mod.Buffer;
-  if (typeof Buffer?.alloc !== "function") {
+  const { installLedgerBufferPolyfill } = await import("./buffer-polyfill");
+  installLedgerBufferPolyfill();
+  if (typeof g.Buffer?.alloc !== "function") {
     throw new Error("Ledger Buffer polyfill failed to load");
   }
-  g.Buffer = Buffer;
-  w.Buffer = Buffer;
-  w.global = g;
 }
 
 export type LedgerTransportKind = "hid" | "ble";
