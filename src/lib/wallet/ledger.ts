@@ -9,11 +9,21 @@ import type Transport from "@ledgerhq/hw-transport";
 // "Cannot read properties of undefined (reading 'alloc')".
 async function installBufferPolyfill() {
   if (typeof window === "undefined") return;
-  const g = globalThis as unknown as { Buffer?: unknown };
-  if (g.Buffer) return;
+  const g = globalThis as unknown as { Buffer?: { alloc?: unknown } };
+  const w = window as unknown as { Buffer?: { alloc?: unknown }; global?: unknown };
+  if (typeof g.Buffer?.alloc === "function") {
+    w.Buffer = g.Buffer;
+    w.global = g;
+    return;
+  }
   const mod = await import("buffer");
-  g.Buffer = mod.Buffer;
-  (window as unknown as { Buffer?: unknown }).Buffer = mod.Buffer;
+  const Buffer = mod.Buffer;
+  if (typeof Buffer?.alloc !== "function") {
+    throw new Error("Ledger Buffer polyfill failed to load");
+  }
+  g.Buffer = Buffer;
+  w.Buffer = Buffer;
+  w.global = g;
 }
 
 export type LedgerTransportKind = "hid" | "ble";
