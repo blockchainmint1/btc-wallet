@@ -19,6 +19,7 @@ import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingImportRouteImport } from './routes/onboarding.import'
 import { Route as OnboardingCreateRouteImport } from './routes/onboarding.create'
+import { Route as ApiPublicZerochillRpcRouteImport } from './routes/api/public/zerochill-rpc'
 
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
@@ -70,10 +71,15 @@ const OnboardingCreateRoute = OnboardingCreateRouteImport.update({
   path: '/onboarding/create',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicZerochillRpcRoute = ApiPublicZerochillRpcRouteImport.update({
+  id: '/public/zerochill-rpc',
+  path: '/public/zerochill-rpc',
+  getParentRoute: () => ApiRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/api': typeof ApiRoute
+  '/api': typeof ApiRouteWithChildren
   '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
@@ -82,10 +88,11 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
+  '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/api': typeof ApiRoute
+  '/api': typeof ApiRouteWithChildren
   '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
@@ -94,11 +101,12 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
+  '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/api': typeof ApiRoute
+  '/api': typeof ApiRouteWithChildren
   '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
+  '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -121,6 +130,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/onboarding/create'
     | '/onboarding/import'
+    | '/api/public/zerochill-rpc'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -133,6 +143,7 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/onboarding/create'
     | '/onboarding/import'
+    | '/api/public/zerochill-rpc'
   id:
     | '__root__'
     | '/'
@@ -145,11 +156,12 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/onboarding/create'
     | '/onboarding/import'
+    | '/api/public/zerochill-rpc'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ApiRoute: typeof ApiRoute
+  ApiRoute: typeof ApiRouteWithChildren
   BalancesRoute: typeof BalancesRoute
   ChangeLogRoute: typeof ChangeLogRoute
   LedgerRoute: typeof LedgerRoute
@@ -232,12 +244,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingCreateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/zerochill-rpc': {
+      id: '/api/public/zerochill-rpc'
+      path: '/public/zerochill-rpc'
+      fullPath: '/api/public/zerochill-rpc'
+      preLoaderRoute: typeof ApiPublicZerochillRpcRouteImport
+      parentRoute: typeof ApiRoute
+    }
   }
 }
 
+interface ApiRouteChildren {
+  ApiPublicZerochillRpcRoute: typeof ApiPublicZerochillRpcRoute
+}
+
+const ApiRouteChildren: ApiRouteChildren = {
+  ApiPublicZerochillRpcRoute: ApiPublicZerochillRpcRoute,
+}
+
+const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ApiRoute: ApiRoute,
+  ApiRoute: ApiRouteWithChildren,
   BalancesRoute: BalancesRoute,
   ChangeLogRoute: ChangeLogRoute,
   LedgerRoute: LedgerRoute,
@@ -250,13 +279,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
