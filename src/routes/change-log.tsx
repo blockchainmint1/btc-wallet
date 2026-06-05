@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.4.6",
+    date: "2026-06-05",
+    changes: [
+      "Replaced the external Buffer dependency in Ledger connection flow with a local browser shim",
+      "Added the Buffer methods Ledger uses for WebHID/Web Bluetooth framing and Ethereum APDUs",
+    ],
+  },
+  {
     version: "v1.4.5",
     date: "2026-06-05",
     changes: [
