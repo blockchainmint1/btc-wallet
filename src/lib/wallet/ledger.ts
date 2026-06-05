@@ -1,23 +1,34 @@
 // Ledger hardware wallet integration (WebHID + Web Bluetooth).
 // Reads ETH account xpub from device, derives addresses, and signs transactions.
+import { Buffer as BufferPolyfill } from "buffer";
 import type EthType from "@ledgerhq/hw-app-eth";
 import type Transport from "@ledgerhq/hw-transport";
+
+// Some @ledgerhq sub-packages reference a global `Buffer` (e.g. Buffer.alloc).
+// Install it eagerly on both `globalThis` and `window` before any Ledger code
+// runs, otherwise the first device call fails with
+// "Cannot read properties of undefined (reading 'alloc')".
+{
+  const g = globalThis as unknown as { Buffer?: typeof BufferPolyfill };
+  if (!g.Buffer) g.Buffer = BufferPolyfill;
+  if (typeof window !== "undefined") {
+    const w = window as unknown as { Buffer?: typeof BufferPolyfill };
+    if (!w.Buffer) w.Buffer = BufferPolyfill;
+  }
+}
 
 export type LedgerTransportKind = "hid" | "ble";
 
 // Runtime imports are dynamic so this module is safe to load during SSR
 // (the Ledger libs touch `window`/`navigator` at module init).
 async function loadLedger() {
-  if (typeof globalThis !== "undefined" && !(globalThis as { Buffer?: unknown }).Buffer) {
-    const { Buffer } = await import("buffer");
-    (globalThis as { Buffer?: unknown }).Buffer = Buffer;
-  }
   const eth = await import("@ledgerhq/hw-app-eth");
   return {
     Eth: (eth.default ?? (eth as unknown as { default: typeof EthType }).default) as typeof EthType,
     ledgerService: eth.ledgerService,
   };
 }
+
 
 type TransportFactory = {
   isSupported: () => Promise<boolean>;
