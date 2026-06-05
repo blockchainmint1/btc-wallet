@@ -275,21 +275,35 @@ export async function isBleSupported(): Promise<boolean> {
 let openConnection: LedgerConnection | null = null;
 
 export async function connectLedger(kind: LedgerTransportKind = "hid"): Promise<LedgerConnection> {
+  emitLedgerDiagnostic("info", `Starting Ledger ${kind.toUpperCase()} connection`, getRuntimeDiagnostics());
   if (openConnection) {
     try {
       await openConnection.eth.getAppConfiguration();
+      emitLedgerDiagnostic("info", "Reusing existing Ledger connection");
       return openConnection;
     } catch {
       try { await openConnection.transport.close(); } catch { /* noop */ }
       openConnection = null;
+      emitLedgerDiagnostic("info", "Closed stale Ledger connection");
     }
   }
-  const { Eth } = await loadLedger();
-  const factory = kind === "ble" ? await loadBleTransport() : await loadHidTransport();
-  const transport = await factory.create();
-  const eth = new Eth(transport);
-  openConnection = { transport, eth };
-  return openConnection;
+  try {
+    const { Eth } = await loadLedger();
+    const factory = kind === "ble" ? await loadBleTransport() : await loadHidTransport();
+    emitLedgerDiagnostic("info", `Requesting Ledger ${kind.toUpperCase()} device permission`);
+    const transport = await factory.create();
+    emitLedgerDiagnostic("info", "Ledger transport opened");
+    const eth = new Eth(transport);
+    openConnection = { transport, eth };
+    emitLedgerDiagnostic("info", "Ledger Ethereum app client created");
+    return openConnection;
+  } catch (error) {
+    emitLedgerDiagnostic("error", `Ledger ${kind.toUpperCase()} connection failed`, {
+      error: normalizeError(error),
+      runtime: getRuntimeDiagnostics(),
+    });
+    throw error;
+  }
 }
 
 export async function disconnectLedger() {
@@ -302,12 +316,14 @@ export async function disconnectLedger() {
 // ---------- xpub & addresses ----------
 
 export async function getLedgerAccountXpub(eth: EthType): Promise<string> {
+  emitLedgerDiagnostic("info", "Reading Ledger parent public key");
   // Parent (m/44'/60') for fingerprint
   const parent = await eth.getAddress(LEDGER_PARENT_PATH, false, true);
   const parentPub = compressPubkey(parent.publicKey);
   const parentFingerprint = hash160(parentPub).slice(0, 4);
 
   // Account (m/44'/60'/0')
+  emitLedgerDiagnostic("info", "Reading Ledger account public key and chain code");
   const account = await eth.getAddress(LEDGER_ACCOUNT_PATH, false, true);
   if (!account.chainCode) throw new Error("Ledger did not return chain code");
   const accountPub = compressPubkey(account.publicKey);
