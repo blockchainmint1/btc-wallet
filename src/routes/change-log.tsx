@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.4.4",
+    date: "2026-06-05",
+    changes: [
+      "Removed the Rollup Buffer injection that caused production builds to fail",
+      "Moved Ledger Buffer setup into a client-only shim using safe property definition",
+    ],
+  },
+  {
     version: "v1.4.3",
     date: "2026-06-05",
     changes: [
