@@ -21,6 +21,7 @@ export type LedgerTransportKind = "hid" | "ble";
 // Runtime imports are dynamic so this module is safe to load during SSR
 // (the Ledger libs touch `window`/`navigator` at module init).
 async function loadLedger() {
+  await installBufferPolyfill();
   const eth = await import("@ledgerhq/hw-app-eth");
   return {
     Eth: (eth.default ?? (eth as unknown as { default: typeof EthType }).default) as typeof EthType,
