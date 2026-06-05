@@ -6,27 +6,35 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { fileURLToPath } from "node:url";
+import type { Plugin } from "vite";
 
 const browserBufferPath = fileURLToPath(new URL("./node_modules/buffer/index.js", import.meta.url));
 
-// Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-// @cloudflare/vite-plugin builds from this — wrangler.jsonc main alone is insufficient.
+// Force `buffer` (and `buffer/`) to resolve to the feross/buffer npm package
+// in the client build. Without this, Vite/Rollup treats it as a Node built-in
+// and replaces it with an empty `__vite-browser-external` stub, so
+// `Buffer.alloc` is undefined at runtime in production. A resolveId plugin
+// runs before the built-in externalizer; aliases alone get dropped when the
+// base config's alias is merged.
+function forceBrowserBuffer(): Plugin {
+  return {
+    name: "force-browser-buffer",
+    enforce: "pre",
+    resolveId(source) {
+      if (source === "buffer" || source === "buffer/") {
+        return browserBufferPath;
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig({
   tanstackStart: {
     server: { entry: "server" },
   },
   vite: {
-    resolve: {
-      // Ledger's browser transports expect a real Buffer implementation.
-      // Without this, production Vite rewrites `buffer`/`buffer/` to an empty
-      // browser external stub, so `Buffer.alloc` is undefined at runtime.
-      // Use object/string aliases so they merge cleanly with the base config's
-      // object alias (array+object merge drops these entries in production).
-      alias: {
-        "buffer/": browserBufferPath,
-        "buffer": browserBufferPath,
-      },
-    },
+    plugins: [forceBrowserBuffer()],
     optimizeDeps: {
       include: ["buffer"],
     },
