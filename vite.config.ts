@@ -10,21 +10,35 @@ import type { Plugin } from "vite";
 
 const browserBufferPath = fileURLToPath(new URL("./node_modules/buffer/index.js", import.meta.url));
 
-// Force `buffer` (and `buffer/`) to resolve to the feross/buffer npm package
-// in the client build. Without this, Vite/Rollup treats it as a Node built-in
-// and replaces it with an empty `__vite-browser-external` stub, so
-// `Buffer.alloc` is undefined at runtime in production. A resolveId plugin
-// runs before the built-in externalizer; aliases alone get dropped when the
-// base config's alias is merged.
+// Force `buffer` / `buffer/` to resolve to the feross/buffer npm package
+// instead of being treated as a Node built-in (which Vite replaces with an
+// empty `__vite-browser-external` stub, leaving `Buffer.alloc` undefined).
+// We register the alias via the `config` hook so it lands in the merged
+// resolve.alias as an array entry (highest priority) AND still flows through
+// the dep optimizer, which converts buffer's CommonJS to ESM. Returning the
+// path directly from resolveId would skip the optimizer and serve raw CJS,
+// triggering "require is not defined" in the browser.
 function forceBrowserBuffer(): Plugin {
   return {
     name: "force-browser-buffer",
     enforce: "pre",
-    resolveId(source) {
-      if (source === "buffer" || source === "buffer/") {
-        return browserBufferPath;
+    config(cfg) {
+      cfg.resolve ??= {};
+      const existing = cfg.resolve.alias;
+      const entry = { find: /^buffer\/?$/, replacement: browserBufferPath };
+      if (Array.isArray(existing)) {
+        existing.unshift(entry);
+      } else if (existing && typeof existing === "object") {
+        cfg.resolve.alias = [
+          entry,
+          ...Object.entries(existing).map(([find, replacement]) => ({
+            find,
+            replacement: replacement as string,
+          })),
+        ];
+      } else {
+        cfg.resolve.alias = [entry];
       }
-      return null;
     },
   };
 }
