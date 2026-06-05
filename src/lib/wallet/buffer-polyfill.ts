@@ -1,10 +1,9 @@
-import { Buffer } from "buffer";
+export async function installLedgerBufferPolyfill() {
+  const g = globalThis as unknown as { Buffer?: unknown; global?: unknown };
+  const w = window as unknown as { Buffer?: unknown; global?: unknown };
+  const { Buffer } = await import("buffer");
 
-export function installLedgerBufferPolyfill() {
-  const g = globalThis as unknown as { Buffer?: typeof Buffer; global?: unknown };
-  const w = window as unknown as { Buffer?: typeof Buffer; global?: unknown };
-
-  if (typeof g.Buffer?.alloc !== "function") {
+  if (typeof (g.Buffer as { alloc?: unknown } | undefined)?.alloc !== "function") {
     Object.defineProperty(g, "Buffer", {
       configurable: true,
       enumerable: false,
