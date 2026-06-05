@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.4.5",
+    date: "2026-06-05",
+    changes: [
+      "Removed the remaining static Buffer import from the Ledger shim",
+      "Ledger Buffer setup now uses a fully dynamic browser import before Ledger libraries load",
+    ],
+  },
+  {
     version: "v1.4.4",
     date: "2026-06-05",
     changes: [
