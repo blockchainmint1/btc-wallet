@@ -88,8 +88,6 @@ const ENTRIES: ChangelogEntry[] = [
   },
 ];
 
-export const CURRENT_VERSION = ENTRIES[0].version;
-
 export const Route = createFileRoute("/change-log")({
   head: () => ({
     meta: [
