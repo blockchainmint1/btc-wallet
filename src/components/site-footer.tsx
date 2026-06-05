@@ -17,6 +17,8 @@ export function SiteFooter() {
           ecosystem
         </p>
         <nav className="flex items-center gap-4 font-mono uppercase tracking-widest text-muted-foreground">
+          <Link to="/change-log" className="hover:text-foreground">Changelog</Link>
+          <span aria-hidden>·</span>
           <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
           <span aria-hidden>·</span>
           <Link to="/terms" className="hover:text-foreground">Terms</Link>

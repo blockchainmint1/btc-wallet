@@ -1,0 +1,147 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { SiteFooter } from "@/components/site-footer";
+import { Card, CardContent } from "@/components/ui/card";
+
+type ChangelogEntry = {
+  version: string;
+  date: string;
+  changes: string[];
+};
+
+const ENTRIES: ChangelogEntry[] = [
+  {
+    version: "v1.4.0",
+    date: "2025-06-05",
+    changes: [
+      "Added public changelog page with full version history",
+      "Added version badge to site footer and home page header",
+    ],
+  },
+  {
+    version: "v1.3.1",
+    date: "2025-06-05",
+    changes: [
+      "Fixed Ledger connection error: 'Cannot read properties of undefined (reading alloc)'",
+      "Added eager Buffer polyfill for @ledgerhq sub-packages",
+    ],
+  },
+  {
+    version: "v1.3.0",
+    date: "2025-06-04",
+    changes: [
+      "Added Zero Chill network support (chainId 90031273, symbol ZCU)",
+      "Zero Chill RPC: https://rpc.zerochill.com",
+      "Zero Chill explorer: https://scan.zerochill.com",
+      "Ledger hardware wallet now supports Zero Chill signing",
+    ],
+  },
+  {
+    version: "v1.2.1",
+    date: "2025-06-04",
+    changes: [
+      "Bulk scanner switched to user-uploaded address lists",
+      "Removed bundled hardcoded address dataset",
+      "Added paste and file upload support (.txt, .csv, .json)",
+      "Added address validation, deduplication, and invalid-count feedback",
+    ],
+  },
+  {
+    version: "v1.2.0",
+    date: "2025-06-04",
+    changes: [
+      "Added bulk EVM balance scanner at /balances",
+      "Server-side Multicall3 batch scanning across Ethereum, BSC, and Base",
+      "Native + stablecoin balances (USDC, USDT, DAI, BUSD)",
+      "CSV export with per-chain native and token columns",
+      "Parallel multi-chain scanning with progress tracking",
+    ],
+  },
+  {
+    version: "v1.1.0",
+    date: "2025-06-03",
+    changes: [
+      "Added Ledger hardware wallet support",
+      "WebHID (USB) transport for Chrome / Edge / Brave / Opera on desktop",
+      "Web Bluetooth transport for Android Chrome and desktop Chrome / Edge",
+      "Read account xpub directly from device — seed never leaves the Ledger",
+      "Sign native and ERC-20 transactions on-device",
+    ],
+  },
+  {
+    version: "v1.0.0",
+    date: "2025-06-02",
+    changes: [
+      "Initial release — Vault self-custody browser wallet",
+      "BIP39 mnemonic generation and BIP44 HD derivation (m/44'/60'/0')",
+      "Import from mnemonic or raw Ethereum private key",
+      "Multi-chain support: Ethereum, BNB Smart Chain, Base",
+      "Native balance + ERC-20 token send with gas estimation",
+      "Custom token support (add any contract address)",
+      "Receive with QR code generation",
+      "xpub reveal for HD wallets",
+      "Scan & Sweep: find and consolidate dust across derived addresses",
+      "Disperse.app integration for bulk gas funding",
+      "Password-encrypted local storage — keys never leave the device",
+    ],
+  },
+];
+
+export const CURRENT_VERSION = ENTRIES[0].version;
+
+export const Route = createFileRoute("/change-log")({
+  head: () => ({
+    meta: [
+      { title: "Changelog — EVM Wallet" },
+      { name: "description", content: "Version history and updates for the EVM Wallet." },
+      { property: "og:title", content: "Changelog — EVM Wallet" },
+      { property: "og:description", content: "Version history and updates for the EVM Wallet." },
+    ],
+  }),
+  component: ChangeLogPage,
+});
+
+function ChangeLogPage() {
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-5">
+          <Link to="/" className="flex items-center gap-2 font-mono text-sm tracking-widest">
+            <span className="inline-block h-2 w-2 bg-primary" />
+            EVM WALLET
+          </Link>
+          <span className="font-mono text-xs text-muted-foreground">Changelog</span>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
+        <h1 className="font-mono text-3xl font-bold tracking-tight md:text-5xl">Changelog</h1>
+        <p className="mt-3 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          Current release: {CURRENT_VERSION}
+        </p>
+
+        <div className="mt-10 space-y-6">
+          {ENTRIES.map((entry) => (
+            <Card key={entry.version}>
+              <CardContent className="p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div className="font-mono text-lg font-semibold tracking-tight">{entry.version}</div>
+                  <div className="font-mono text-xs text-muted-foreground">{entry.date}</div>
+                </div>
+                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                  {entry.changes.map((change, i) => (
+                    <li key={i} className="flex gap-2">
+                      <span className="text-primary">·</span>
+                      <span>{change}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
