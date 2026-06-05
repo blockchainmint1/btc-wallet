@@ -1,37 +1,6 @@
 type BufferEncoding = "hex" | "ascii" | "utf8" | "utf-8";
 
-class LedgerBuffer extends Uint8Array {
-  static alloc(size: number, fill = 0) {
-    const out = new LedgerBuffer(size);
-    out.fill(fill);
-    return out;
-  }
-
-  static from(input: ArrayBuffer | ArrayBufferView | ArrayLike<number> | string, encoding: BufferEncoding = "utf8") {
-    if (typeof input === "string") return fromString(input, encoding);
-    if (ArrayBuffer.isView(input)) return new LedgerBuffer(input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength));
-    if (input instanceof ArrayBuffer) return new LedgerBuffer(input.slice(0));
-    return new LedgerBuffer(Array.from(input));
-  }
-
-  static concat(parts: ArrayLike<number>[]) {
-    const length = parts.reduce((sum, part) => sum + part.length, 0);
-    const out = new LedgerBuffer(length);
-    let offset = 0;
-    for (const part of parts) {
-      out.set(Array.from(part), offset);
-      offset += part.length;
-    }
-    return out;
-  }
-
-  static isBuffer(value: unknown) {
-    return value instanceof Uint8Array;
-  }
-
-  static byteLength(value: string | ArrayLike<number>, encoding: BufferEncoding = "utf8") {
-    return typeof value === "string" ? fromString(value, encoding).length : value.length;
-  }
+class LedgerBytes extends Uint8Array {
 
   writeUInt8(value: number, offset: number) {
     this[offset] = value & 0xff;
@@ -72,11 +41,11 @@ class LedgerBuffer extends Uint8Array {
   }
 
   slice(start?: number, end?: number) {
-    return new LedgerBuffer(super.slice(start, end));
+    return toLedgerBytes(super.slice(start, end));
   }
 
   subarray(start?: number, end?: number) {
-    return new LedgerBuffer(super.subarray(start, end));
+    return toLedgerBytes(super.subarray(start, end));
   }
 
   toString(encoding: BufferEncoding = "utf8") {
@@ -86,15 +55,53 @@ class LedgerBuffer extends Uint8Array {
   }
 }
 
+const LedgerBuffer = {
+  alloc(size: number, fill = 0) {
+    const out = new LedgerBytes(size);
+    out.fill(fill);
+    return out;
+  },
+
+  from(input: ArrayBuffer | ArrayBufferView | ArrayLike<number> | string, encoding: BufferEncoding = "utf8") {
+    if (typeof input === "string") return fromString(input, encoding);
+    return toLedgerBytes(input);
+  },
+
+  concat(parts: ArrayLike<number>[]) {
+    const length = parts.reduce((sum, part) => sum + part.length, 0);
+    const out = new LedgerBytes(length);
+    let offset = 0;
+    for (const part of parts) {
+      out.set(Array.from(part), offset);
+      offset += part.length;
+    }
+    return out;
+  },
+
+  isBuffer(value: unknown) {
+    return value instanceof Uint8Array;
+  },
+
+  byteLength(value: string | ArrayLike<number>, encoding: BufferEncoding = "utf8") {
+    return typeof value === "string" ? fromString(value, encoding).length : value.length;
+  },
+};
+
+function toLedgerBytes(input: ArrayBuffer | ArrayBufferView | ArrayLike<number>) {
+  if (ArrayBuffer.isView(input)) return new LedgerBytes(Array.from(new Uint8Array(input.buffer, input.byteOffset, input.byteLength)));
+  if (input instanceof ArrayBuffer) return new LedgerBytes(Array.from(new Uint8Array(input)));
+  return new LedgerBytes(Array.from(input));
+}
+
 function fromString(value: string, encoding: BufferEncoding) {
   if (encoding === "hex") {
     const clean = value.length % 2 === 0 ? value : `0${value}`;
-    const out = new LedgerBuffer(clean.length / 2);
+    const out = new LedgerBytes(clean.length / 2);
     for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
     return out;
   }
-  if (encoding === "ascii") return new LedgerBuffer(Array.from(value, (char) => char.charCodeAt(0) & 0x7f));
-  return new LedgerBuffer(new TextEncoder().encode(value));
+  if (encoding === "ascii") return new LedgerBytes(Array.from(value, (char) => char.charCodeAt(0) & 0x7f));
+  return new LedgerBytes(Array.from(new TextEncoder().encode(value)));
 }
 
 export async function installLedgerBufferPolyfill() {
