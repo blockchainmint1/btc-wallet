@@ -17,15 +17,21 @@ export default defineConfig({
   },
   vite: {
     resolve: {
-      alias: [
-        // Ledger's browser transports expect a real Buffer implementation.
-        // Without this, production Vite rewrites `buffer/` to an empty browser
-        // external stub, so `Buffer.alloc` is undefined at runtime.
-        { find: /^buffer\/?$/, replacement: browserBufferPath },
-      ],
+      // Ledger's browser transports expect a real Buffer implementation.
+      // Without this, production Vite rewrites `buffer`/`buffer/` to an empty
+      // browser external stub, so `Buffer.alloc` is undefined at runtime.
+      // Use object/string aliases so they merge cleanly with the base config's
+      // object alias (array+object merge drops these entries in production).
+      alias: {
+        "buffer/": browserBufferPath,
+        "buffer": browserBufferPath,
+      },
     },
     optimizeDeps: {
       include: ["buffer"],
+    },
+    ssr: {
+      noExternal: ["buffer"],
     },
   },
 });
