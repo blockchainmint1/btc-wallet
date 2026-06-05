@@ -22,7 +22,8 @@ export const Route = createFileRoute("/balances")({
   component: BalancesPage,
 });
 
-const CHAIN_IDS: ChainId[] = ["ethereum", "bsc", "base"];
+type ScanChainId = "ethereum" | "bsc" | "base";
+const CHAIN_IDS: ScanChainId[] = ["ethereum", "bsc", "base"];
 const BATCH_SIZE = 200;
 const WORKERS_PER_CHAIN = 2;
 
