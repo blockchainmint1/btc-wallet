@@ -78,25 +78,6 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
       { symbol: "WETH", name: "Wrapped Ether", address: "0x4200000000000000000000000000000000000006", decimals: 18 },
     ],
   },
-  base: {
-    id: "base",
-    name: "Base",
-    chainId: 8453,
-    symbol: "ETH",
-    rpc: "https://base-rpc.publicnode.com",
-    rpcs: [
-      "https://base-rpc.publicnode.com",
-      "https://base.llamarpc.com",
-      "https://mainnet.base.org",
-      "https://rpc.ankr.com/base",
-    ],
-    explorer: "https://basescan.org",
-    tokens: [
-      { symbol: "USDC", name: "USD Coin", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
-      { symbol: "DAI", name: "Dai", address: "0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb", decimals: 18 },
-      { symbol: "WETH", name: "Wrapped Ether", address: "0x4200000000000000000000000000000000000006", decimals: 18 },
-    ],
-  },
   zerochill: {
     id: "zerochill",
     name: "Zero Chill",
