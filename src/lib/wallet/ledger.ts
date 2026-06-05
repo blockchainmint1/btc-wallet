@@ -3,6 +3,53 @@
 import type EthType from "@ledgerhq/hw-app-eth";
 import type Transport from "@ledgerhq/hw-transport";
 
+export type LedgerDiagnostic = {
+  at: string;
+  level: "info" | "error" | "ledger";
+  message: string;
+  details?: unknown;
+};
+
+const ledgerDiagnostics: LedgerDiagnostic[] = [];
+const ledgerDiagnosticListeners = new Set<(event: LedgerDiagnostic) => void>();
+
+function emitLedgerDiagnostic(level: LedgerDiagnostic["level"], message: string, details?: unknown) {
+  const event = { at: new Date().toISOString(), level, message, details } satisfies LedgerDiagnostic;
+  ledgerDiagnostics.push(event);
+  if (ledgerDiagnostics.length > 50) ledgerDiagnostics.shift();
+  ledgerDiagnosticListeners.forEach((listener) => listener(event));
+  const log = level === "error" ? console.error : level === "ledger" ? console.debug : console.info;
+  log("[Ledger]", message, details ?? "");
+}
+
+export function getLedgerDiagnostics() {
+  return [...ledgerDiagnostics];
+}
+
+export function listenLedgerDiagnostics(listener: (event: LedgerDiagnostic) => void) {
+  ledgerDiagnosticListeners.add(listener);
+  return () => ledgerDiagnosticListeners.delete(listener);
+}
+
+let ledgerLogsAttached = false;
+
+async function attachLedgerLogs() {
+  if (ledgerLogsAttached || typeof window === "undefined") return;
+  ledgerLogsAttached = true;
+  try {
+    const { listen } = await import("@ledgerhq/logs");
+    listen((log) => {
+      emitLedgerDiagnostic("ledger", `${log.type}${log.message ? `: ${log.message}` : ""}`, {
+        id: log.id,
+        type: log.type,
+        context: log.context,
+      });
+    });
+  } catch (error) {
+    emitLedgerDiagnostic("error", "Unable to attach Ledger low-level logs", normalizeError(error));
+  }
+}
+
 // Some @ledgerhq sub-packages reference a global `Buffer` (e.g. Buffer.alloc).
 // Install it eagerly on both `globalThis` and `window` before any Ledger code
 // runs, otherwise the first device call fails with
@@ -14,10 +61,12 @@ async function installBufferPolyfill() {
   if (typeof g.Buffer?.alloc === "function") {
     w.Buffer = g.Buffer;
     w.global = g;
+    emitLedgerDiagnostic("info", "Buffer already available for Ledger", getRuntimeDiagnostics());
     return;
   }
   const { installLedgerBufferPolyfill } = await import("./buffer-polyfill");
-  await installLedgerBufferPolyfill();
+  const status = await installLedgerBufferPolyfill();
+  emitLedgerDiagnostic("info", "Installed Ledger Buffer polyfill", { ...status, runtime: getRuntimeDiagnostics() });
   if (typeof g.Buffer?.alloc !== "function") {
     throw new Error("Ledger Buffer polyfill failed to load");
   }
@@ -29,9 +78,12 @@ export type LedgerTransportKind = "hid" | "ble";
 // (the Ledger libs touch `window`/`navigator` at module init).
 async function loadLedger() {
   await installBufferPolyfill();
+  await attachLedgerLogs();
+  emitLedgerDiagnostic("info", "Loading Ledger Ethereum app module");
   const eth = await import("@ledgerhq/hw-app-eth");
+  const Eth = getConstructor<typeof EthType>(eth, "@ledgerhq/hw-app-eth");
   return {
-    Eth: (eth.default ?? (eth as unknown as { default: typeof EthType }).default) as typeof EthType,
+    Eth,
     ledgerService: eth.ledgerService,
   };
 }
@@ -44,14 +96,70 @@ type TransportFactory = {
 
 async function loadHidTransport(): Promise<TransportFactory> {
   await installBufferPolyfill();
+  await attachLedgerLogs();
+  emitLedgerDiagnostic("info", "Loading Ledger WebHID transport", getRuntimeDiagnostics());
   const mod = await import("@ledgerhq/hw-transport-webhid");
-  return (mod.default ?? (mod as unknown as { default: TransportFactory }).default) as TransportFactory;
+  return getConstructor<TransportFactory>(mod, "@ledgerhq/hw-transport-webhid");
 }
 
 async function loadBleTransport(): Promise<TransportFactory> {
   await installBufferPolyfill();
+  await attachLedgerLogs();
+  emitLedgerDiagnostic("info", "Loading Ledger Web Bluetooth transport", getRuntimeDiagnostics());
   const mod = await import("@ledgerhq/hw-transport-web-ble");
-  return (mod.default ?? (mod as unknown as { default: TransportFactory }).default) as TransportFactory;
+  return getConstructor<TransportFactory>(mod, "@ledgerhq/hw-transport-web-ble");
+}
+
+function getConstructor<T>(mod: unknown, packageName: string): T {
+  let value = mod as unknown;
+  for (let i = 0; i < 3; i++) {
+    if (typeof value === "function") return value as T;
+    const next = (value as { default?: unknown })?.default;
+    if (!next || next === value) break;
+    value = next;
+  }
+  const keys = value && typeof value === "object" ? Object.keys(value) : [];
+  throw new Error(`${packageName} did not export a usable constructor. Export keys: ${keys.join(", ") || "none"}`);
+}
+
+function normalizeError(error: unknown) {
+  if (error instanceof Error) {
+    return { name: error.name, message: error.message, stack: error.stack };
+  }
+  return { message: String(error) };
+}
+
+function getRuntimeDiagnostics() {
+  const nav = typeof navigator === "undefined" ? undefined : navigator;
+  const g = globalThis as unknown as { Buffer?: unknown };
+  return {
+    userAgent: nav?.userAgent,
+    secureContext: typeof window !== "undefined" ? window.isSecureContext : undefined,
+    hasHid: !!nav && "hid" in nav,
+    hasBluetooth: !!nav && "bluetooth" in nav,
+    hasBuffer: typeof g.Buffer === "function" || typeof g.Buffer === "object",
+    bufferHasAlloc: typeof (g.Buffer as { alloc?: unknown } | undefined)?.alloc === "function",
+  };
+}
+
+export function explainLedgerError(error: unknown, kind?: LedgerTransportKind) {
+  const normalized = normalizeError(error);
+  const message = normalized.message;
+  if (/Web Bluetooth API globally disabled/i.test(message)) {
+    return "Web Bluetooth is disabled by this browser/profile. Try Chrome or Edge, or enable Web Bluetooth in the browser flags/settings; Brave/Opera can disable it globally.";
+  }
+  if (/bluetooth.*not supported|web bluetooth not supported/i.test(message)) {
+    return "This browser does not expose Web Bluetooth. Use Chrome or Edge; Nano S / S Plus do not support Bluetooth.";
+  }
+  if (/user cancelled|access denied|permission/i.test(message)) {
+    return kind === "ble"
+      ? "Bluetooth pairing was cancelled or blocked. Keep the Ledger unlocked with Bluetooth enabled, then try again from the button."
+      : "USB permission was cancelled or blocked. Keep the Ledger unlocked in the Ethereum app, then try again from the button.";
+  }
+  if (/constructor|Buffer|alloc/i.test(message)) {
+    return `${message}. Ledger diagnostics were written to the browser console.`;
+  }
+  return message || "Failed to connect Ledger";
 }
 
 import { sha256 } from "@noble/hashes/sha2.js";
