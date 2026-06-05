@@ -1,5 +1,6 @@
 type BufferEncoding = "hex" | "ascii" | "utf8" | "utf-8";
 
+// @ts-expect-error - intentionally overriding Uint8Array static `from` with Buffer semantics
 class LedgerBuffer extends Uint8Array {
   static get [Symbol.species]() {
     return Uint8Array;
