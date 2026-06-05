@@ -36,11 +36,13 @@ type TransportFactory = {
 };
 
 async function loadHidTransport(): Promise<TransportFactory> {
+  await installBufferPolyfill();
   const mod = await import("@ledgerhq/hw-transport-webhid");
   return (mod.default ?? (mod as unknown as { default: TransportFactory }).default) as TransportFactory;
 }
 
 async function loadBleTransport(): Promise<TransportFactory> {
+  await installBufferPolyfill();
   const mod = await import("@ledgerhq/hw-transport-web-ble");
   return (mod.default ?? (mod as unknown as { default: TransportFactory }).default) as TransportFactory;
 }
