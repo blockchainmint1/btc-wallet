@@ -92,6 +92,7 @@ async function loadLedger() {
 type TransportFactory = {
   isSupported: () => Promise<boolean>;
   create: () => Promise<Transport>;
+  request?: () => Promise<Transport>;
 };
 
 async function loadHidTransport(): Promise<TransportFactory> {
@@ -301,7 +302,7 @@ export async function connectLedger(kind: LedgerTransportKind = "hid"): Promise<
     const { Eth } = await loadLedger();
     const factory = kind === "ble" ? await loadBleTransport() : await loadHidTransport();
     emitLedgerDiagnostic("info", `Requesting Ledger ${kind.toUpperCase()} device permission`);
-    const transport = await factory.create();
+    const transport = kind === "hid" && typeof factory.request === "function" ? await factory.request() : await factory.create();
     emitLedgerDiagnostic("info", "Ledger transport opened");
     const eth = new Eth(transport);
     openConnection = { transport, eth };
