@@ -9,7 +9,7 @@ import { serializeSecret } from "@/lib/wallet/secret";
 import { newMnemonic } from "@/lib/wallet/hd";
 import { saveEncryptedSeed } from "@/lib/wallet/storage";
 import { useWalletStore } from "@/lib/wallet/store";
-import { SiteFooter } from "@/components/site-footer";
+
 
 export const Route = createFileRoute("/onboarding/create")({
   head: () => ({ meta: [{ title: "Create wallet — EVM Wallet" }] }),
