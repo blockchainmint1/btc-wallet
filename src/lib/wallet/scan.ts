@@ -13,6 +13,7 @@ export const STABLE_SYMBOLS: Record<ChainId, string[]> = {
   ethereum: ["USDC", "USDT", "DAI"],
   bsc: ["USDC", "USDT", "BUSD"],
   base: ["USDC", "DAI"],
+  zerochill: [],
 };
 
 export function getStables(chainId: ChainId): TokenInfo[] {

@@ -1,4 +1,4 @@
-export type ChainId = "ethereum" | "bsc" | "base";
+export type ChainId = "ethereum" | "bsc" | "base" | "zerochill";
 
 export type ChainInfo = {
   id: ChainId;
@@ -78,6 +78,16 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
       { symbol: "WETH", name: "Wrapped Ether", address: "0x4200000000000000000000000000000000000006", decimals: 18 },
     ],
   },
+  zerochill: {
+    id: "zerochill",
+    name: "Zero Chill",
+    chainId: 90031273,
+    symbol: "ZCU",
+    rpc: "https://rpc.zerochill.com",
+    rpcs: ["https://rpc.zerochill.com"],
+    explorer: "https://scan.zerochill.com",
+    tokens: [],
+  },
 };
 
-export const CHAIN_LIST: ChainInfo[] = [CHAINS.ethereum, CHAINS.bsc, CHAINS.base];
+export const CHAIN_LIST: ChainInfo[] = [CHAINS.ethereum, CHAINS.bsc, CHAINS.base, CHAINS.zerochill];

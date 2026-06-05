@@ -22,7 +22,8 @@ export const Route = createFileRoute("/balances")({
   component: BalancesPage,
 });
 
-const CHAIN_IDS: ChainId[] = ["ethereum", "bsc", "base"];
+type ScanChainId = "ethereum" | "bsc" | "base";
+const CHAIN_IDS: ScanChainId[] = ["ethereum", "bsc", "base"];
 const BATCH_SIZE = 200;
 const WORKERS_PER_CHAIN = 2;
 
@@ -89,7 +90,7 @@ function rowStableUsd(row: ScanRow | undefined, chainId: ChainId): number {
 function BalancesPage() {
   const scan = useServerFn(scanBatch);
   const [status, setStatus] = useState<Status>("idle");
-  const [chains, setChains] = useState<Record<ChainId, ChainData>>(() => ({
+  const [chains, setChains] = useState<Record<ScanChainId, ChainData>>(() => ({
     ethereum: { rowsByAddr: new Map(), done: 0, errors: 0 },
     bsc: { rowsByAddr: new Map(), done: 0, errors: 0 },
     base: { rowsByAddr: new Map(), done: 0, errors: 0 },
@@ -118,7 +119,7 @@ function BalancesPage() {
       base: { rowsByAddr: new Map(), done: 0, errors: 0 },
     });
 
-    const runChain = async (chainId: ChainId) => {
+    const runChain = async (chainId: ScanChainId) => {
       const batches = chunk(list, BATCH_SIZE);
       let cursor = 0;
       const next = () => (cursor < batches.length ? batches[cursor++] : null);
