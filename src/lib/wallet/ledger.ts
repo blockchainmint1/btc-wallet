@@ -124,9 +124,19 @@ function getConstructor<T>(mod: unknown, packageName: string): T {
 
 function normalizeError(error: unknown) {
   if (error instanceof Error) {
-    return { name: error.name, message: error.message, stack: error.stack };
+    const extra = error as Error & { id?: unknown; statusCode?: unknown };
+    return { name: error.name, message: error.message, id: extra.id, statusCode: extra.statusCode, stack: error.stack };
   }
   return { message: String(error) };
+}
+
+function getDiagnosticErrorLabel(error: unknown) {
+  const normalized = normalizeError(error);
+  const parts = [normalized.name, normalized.id, normalized.statusCode, normalized.message]
+    .filter((part): part is string | number => typeof part === "string" || typeof part === "number")
+    .map(String)
+    .filter(Boolean);
+  return parts.join(" · ") || "Unknown error";
 }
 
 function getRuntimeDiagnostics() {
@@ -298,7 +308,7 @@ export async function connectLedger(kind: LedgerTransportKind = "hid"): Promise<
     emitLedgerDiagnostic("info", "Ledger Ethereum app client created");
     return openConnection;
   } catch (error) {
-    emitLedgerDiagnostic("error", `Ledger ${kind.toUpperCase()} connection failed`, {
+    emitLedgerDiagnostic("error", `Ledger ${kind.toUpperCase()} connection failed: ${getDiagnosticErrorLabel(error)}`, {
       error: normalizeError(error),
       runtime: getRuntimeDiagnostics(),
     });
