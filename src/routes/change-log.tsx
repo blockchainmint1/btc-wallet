@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { Card, CardContent } from "@/components/ui/card";
+import { CURRENT_VERSION } from "@/lib/version";
 
 type ChangelogEntry = {
   version: string;
@@ -85,8 +87,6 @@ const ENTRIES: ChangelogEntry[] = [
     ],
   },
 ];
-
-export const CURRENT_VERSION = ENTRIES[0].version;
 
 export const Route = createFileRoute("/change-log")({
   head: () => ({
