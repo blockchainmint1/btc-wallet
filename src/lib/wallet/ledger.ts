@@ -16,7 +16,7 @@ async function installBufferPolyfill() {
     w.global = g;
     return;
   }
-  const { installLedgerBufferPolyfill } = await import("./buffer-polyfill.client");
+  const { installLedgerBufferPolyfill } = await import("./buffer-polyfill");
   installLedgerBufferPolyfill();
   if (typeof g.Buffer?.alloc !== "function") {
     throw new Error("Ledger Buffer polyfill failed to load");
