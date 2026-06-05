@@ -90,7 +90,7 @@ function rowStableUsd(row: ScanRow | undefined, chainId: ChainId): number {
 function BalancesPage() {
   const scan = useServerFn(scanBatch);
   const [status, setStatus] = useState<Status>("idle");
-  const [chains, setChains] = useState<Record<ChainId, ChainData>>(() => ({
+  const [chains, setChains] = useState<Record<ScanChainId, ChainData>>(() => ({
     ethereum: { rowsByAddr: new Map(), done: 0, errors: 0 },
     bsc: { rowsByAddr: new Map(), done: 0, errors: 0 },
     base: { rowsByAddr: new Map(), done: 0, errors: 0 },
