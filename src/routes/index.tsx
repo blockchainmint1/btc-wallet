@@ -55,6 +55,7 @@ function Home() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
 
+      <SiteHeader />
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-16">
         <h1 className="font-mono text-4xl font-bold tracking-tight md:text-6xl">
           A self-custody wallet that lives in your browser.
