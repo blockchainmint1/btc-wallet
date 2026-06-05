@@ -12,6 +12,15 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.4.8",
+    date: "2026-06-05",
+    changes: [
+      "Restored Ledger to the browser Buffer package instead of the incomplete local shim",
+      "Added on-page Ledger diagnostics plus browser console logs for WebHID/Web Bluetooth failures",
+      "Improved Web Bluetooth disabled and permission-denied error messages",
+    ],
+  },
+  {
     version: "v1.4.6",
     date: "2026-06-05",
     changes: [
