@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.4.3",
+    date: "2026-06-05",
+    changes: [
+      "Added Vite/Rollup Buffer injection for Ledger browser bundles",
+      "Hardened runtime Buffer checks so Ledger only loads after Buffer.alloc is available",
+    ],
+  },
+  {
     version: "v1.4.2",
     date: "2026-06-05",
     changes: [
