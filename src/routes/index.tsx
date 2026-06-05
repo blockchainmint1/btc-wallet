@@ -54,15 +54,6 @@ function Home() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
-          <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
-            <span className="inline-block h-2 w-2 bg-primary" />
-            EVM WALLET
-          </div>
-          <span className="font-mono text-xs text-muted-foreground">{CURRENT_VERSION} · ETH · BSC · BASE · ZCU</span>
-        </div>
-      </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-16">
         <h1 className="font-mono text-4xl font-bold tracking-tight md:text-6xl">
