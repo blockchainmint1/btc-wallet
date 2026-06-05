@@ -16,10 +16,10 @@ export type LedgerBufferPolyfillStatus = {
 };
 
 export async function installLedgerBufferPolyfill(): Promise<LedgerBufferPolyfillStatus> {
-  // Import the package file path, not the built-in specifier `buffer`.
-  // Production can externalize `buffer` to an empty browser stub, but
-  // `buffer/index.js` resolves to the feross/browser Buffer implementation.
-  const { Buffer } = (await import("buffer/index.js")) as BufferModule;
+  // Import the Vite browser shim directly instead of the Node built-in
+  // specifier. Production externalizes `buffer` to an empty browser stub in
+  // this stack, but this shim bundles the feross/browser Buffer implementation.
+  const { Buffer } = (await import("vite-plugin-node-polyfills/shims/buffer")) as BufferModule;
   const g = globalThis as unknown as { Buffer?: unknown; global?: unknown };
   const w = (typeof window !== "undefined" ? window : g) as unknown as {
     Buffer?: unknown;
