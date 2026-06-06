@@ -530,6 +530,432 @@ function SendPanel({
   );
 }
 
+// ---------- Multi-Send (Disperse) ----------
+
+type ParsedRow = { line: number; address?: string; amount?: string; error?: string };
+
+function parseRecipients(text: string, equalAmount: string): {
+  rows: ParsedRow[];
+  valid: { address: string; amount: string }[];
+  errors: number;
+} {
+  const rows: ParsedRow[] = [];
+  const valid: { address: string; amount: string }[] = [];
+  let errors = 0;
+  const lines = text.split(/\r?\n/);
+  lines.forEach((raw, i) => {
+    const line = raw.replace(/#.*$/, "").trim();
+    if (!line) return;
+    const parts = line.split(/[\s,]+/).filter(Boolean);
+    const addr = parts[0];
+    const amt = parts[1] ?? equalAmount.trim();
+    const row: ParsedRow = { line: i + 1, address: addr, amount: amt };
+    if (!isAddress(addr)) {
+      row.error = "Invalid address";
+      errors++;
+    } else if (!amt || !/^\d*\.?\d+$/.test(amt) || Number(amt) <= 0) {
+      row.error = "Invalid amount";
+      errors++;
+    } else {
+      valid.push({ address: addr, amount: amt });
+    }
+    rows.push(row);
+  });
+  return { rows, valid, errors };
+}
+
+function MultiSendPanel({
+  chainId,
+  privateKey,
+  from,
+  ledgerIndex,
+}: {
+  chainId: ChainId;
+  privateKey: string | null;
+  from: string;
+  ledgerIndex: number | null;
+}) {
+  const chain = CHAINS[chainId];
+  const disperseAddr = getDisperseAddress(chainId);
+  const isLedger = ledgerIndex !== null;
+
+  const [assetIdx, setAssetIdx] = useState<string>("native");
+  const [customAddr, setCustomAddr] = useState("");
+  const [customTok, setCustomTok] = useState<TokenInfo | null>(null);
+  const [recipientsText, setRecipientsText] = useState("");
+  const [equalAmount, setEqualAmount] = useState("");
+  const [balances, setBalances] = useState<Record<string, string>>({});
+  const [allowance, setAllowance] = useState<bigint | null>(null);
+  const [allowanceLoading, setAllowanceLoading] = useState(false);
+  const [approveMax, setApproveMax] = useState(false);
+  const [busy, setBusy] = useState<null | "approve" | "send">(null);
+  const [status, setStatus] = useState("");
+
+  const isNative = assetIdx === "native";
+  const selectedToken: TokenInfo | null = useMemo(() => {
+    if (isNative) return null;
+    if (assetIdx === "custom") return customTok;
+    return chain.tokens[Number(assetIdx)] ?? null;
+  }, [assetIdx, customTok, chain.tokens, isNative]);
+
+  const decimals = isNative ? 18 : selectedToken?.decimals ?? 18;
+  const symbol = isNative ? chain.symbol : selectedToken?.symbol ?? "?";
+
+  const parsed = useMemo(
+    () => parseRecipients(recipientsText, equalAmount),
+    [recipientsText, equalAmount],
+  );
+
+  const totalWei: bigint = useMemo(() => {
+    try {
+      return parsed.valid.reduce((a, r) => a + parseUnits(r.amount, decimals), 0n);
+    } catch {
+      return 0n;
+    }
+  }, [parsed.valid, decimals]);
+
+  async function refreshBalances() {
+    try {
+      const [n, ...tb] = await Promise.all([
+        getNativeBalance(chainId, from).catch(() => ({ raw: 0n, formatted: "0" })),
+        ...chain.tokens.map((t) =>
+          getTokenBalance(chainId, t, from).catch(() => ({ raw: 0n, formatted: "0" })),
+        ),
+      ]);
+      const next: Record<string, string> = { native: n.formatted };
+      chain.tokens.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
+      if (customTok) {
+        try {
+          const b = await getTokenBalance(chainId, customTok, from);
+          next.custom = b.formatted;
+        } catch { next.custom = "—"; }
+      }
+      setBalances(next);
+    } catch { /* noop */ }
+  }
+
+  async function refreshAllowance() {
+    if (isNative || !selectedToken || !disperseAddr) { setAllowance(null); return; }
+    setAllowanceLoading(true);
+    try {
+      const a = await getAllowance(chainId, selectedToken.address, from, disperseAddr);
+      setAllowance(a);
+    } catch { setAllowance(null); }
+    finally { setAllowanceLoading(false); }
+  }
+
+  useEffect(() => {
+    setBalances({});
+    setAllowance(null);
+    void refreshBalances();
+    void refreshAllowance();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainId, from, assetIdx, customTok?.address]);
+
+  async function resolveCustom() {
+    if (!/^0x[a-fA-F0-9]{40}$/.test(customAddr.trim())) {
+      toast.error("Invalid contract address");
+      return;
+    }
+    try {
+      const meta = await fetchTokenMeta(chainId, customAddr.trim());
+      setCustomTok(meta);
+      toast.success(`Loaded ${meta.symbol}`);
+    } catch (e) {
+      toast.error("Couldn't read token: " + (e as Error).message);
+    }
+  }
+
+  const needsApproval =
+    !isNative && allowance !== null && allowance < totalWei && totalWei > 0n;
+
+  async function doApprove() {
+    if (!disperseAddr || !selectedToken) return;
+    const amount = approveMax ? UINT256_MAX : totalWei;
+    if (amount === 0n) { toast.error("Nothing to approve"); return; }
+    if (!confirm(
+      `Approve Disperse to spend ${approveMax ? "unlimited" : `${formatUnits(amount, decimals)} ${symbol}`} on ${chain.name}?`,
+    )) return;
+    setBusy("approve");
+    setStatus("");
+    try {
+      let tx;
+      if (isLedger) {
+        setStatus("Awaiting Ledger approval…");
+        const { eth } = await connectLedger();
+        const { data, value } = encodeApprove(disperseAddr, amount);
+        tx = await ledgerSendRaw({
+          eth, index: ledgerIndex!, chainId,
+          to: selectedToken.address, value, data,
+        });
+      } else {
+        if (!privateKey) throw new Error("No signing key available");
+        setStatus("Signing & broadcasting…");
+        tx = await approveDisperseWithKey({
+          chainId, privateKey,
+          tokenAddress: selectedToken.address, amount,
+        });
+      }
+      toast.success("Approve broadcast: " + tx.hash.slice(0, 12) + "…");
+      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      // Poll allowance to flip Send button on.
+      setStatus("Waiting for allowance to update…");
+      for (let i = 0; i < 15; i++) {
+        await new Promise((r) => setTimeout(r, 3000));
+        await refreshAllowance();
+        const fresh = await getAllowance(chainId, selectedToken.address, from, disperseAddr).catch(() => null);
+        if (fresh !== null && fresh >= totalWei) { setAllowance(fresh); break; }
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+      setStatus("");
+    }
+  }
+
+  async function doSend() {
+    if (!disperseAddr) return;
+    if (parsed.errors > 0) { toast.error("Fix invalid rows first"); return; }
+    if (parsed.valid.length === 0) { toast.error("No recipients"); return; }
+    const recipients = parsed.valid.map((r) => r.address);
+    const values = parsed.valid.map((r) => parseUnits(r.amount, decimals));
+    const total = values.reduce((a, b) => a + b, 0n);
+
+    const totalH = formatUnits(total, decimals);
+    if (!confirm(
+      `Send ${totalH} ${symbol} to ${recipients.length} address${recipients.length === 1 ? "" : "es"} via Disperse on ${chain.name}?`,
+    )) return;
+
+    setBusy("send");
+    setStatus("");
+    try {
+      let tx;
+      if (isNative) {
+        if (isLedger) {
+          setStatus("Awaiting Ledger (Blind Signing required for Disperse)…");
+          const { eth } = await connectLedger();
+          const { data, value } = encodeDisperseEther(recipients, values);
+          tx = await ledgerSendRaw({
+            eth, index: ledgerIndex!, chainId,
+            to: disperseAddr, value, data,
+          });
+        } else {
+          if (!privateKey) throw new Error("No signing key available");
+          setStatus("Signing & broadcasting…");
+          tx = await disperseEtherWithKey({ chainId, privateKey, recipients, values });
+        }
+      } else {
+        if (!selectedToken) throw new Error("No token selected");
+        if (isLedger) {
+          setStatus("Awaiting Ledger (Blind Signing required for Disperse)…");
+          const { eth } = await connectLedger();
+          const { data, value } = encodeDisperseToken(selectedToken.address, recipients, values);
+          tx = await ledgerSendRaw({
+            eth, index: ledgerIndex!, chainId,
+            to: disperseAddr, value, data,
+          });
+        } else {
+          if (!privateKey) throw new Error("No signing key available");
+          setStatus("Signing & broadcasting…");
+          tx = await disperseTokenWithKey({
+            chainId, privateKey,
+            tokenAddress: selectedToken.address,
+            recipients, values,
+          });
+        }
+      }
+      toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
+      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      void refreshBalances();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+      setStatus("");
+    }
+  }
+
+  if (!disperseAddr) {
+    return (
+      <Card className="mt-4 p-6">
+        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Multi-Send on {chain.name}</div>
+        <p className="mt-4 rounded border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+          The Disperse contract is not deployed on {chain.name}. Multi-Send is unavailable on this chain.
+        </p>
+      </Card>
+    );
+  }
+
+  const balanceForSelected = isNative
+    ? balances.native
+    : assetIdx === "custom"
+      ? balances.custom
+      : balances[assetIdx];
+
+  return (
+    <Card className="mt-4 p-6">
+      <div className="flex items-center justify-between">
+        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          Multi-Send on {chain.name}
+        </div>
+        <button
+          type="button"
+          onClick={() => { void refreshBalances(); void refreshAllowance(); }}
+          className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground"
+        >
+          ↻ Refresh
+        </button>
+      </div>
+      <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+        Send one asset to many recipients in a single tx via the Disperse contract. Signs from this address.
+      </p>
+
+      <div className="mt-5 space-y-4">
+        {/* Asset */}
+        <div>
+          <Label className="font-mono text-xs uppercase tracking-widest">Asset</Label>
+          <Select value={assetIdx} onValueChange={setAssetIdx}>
+            <SelectTrigger className="mt-2 font-mono"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="native">
+                <span className="flex w-full items-center justify-between gap-4">
+                  <span>{chain.symbol} (native)</span>
+                  <span className="font-mono text-xs text-muted-foreground">{balances.native ?? "…"}</span>
+                </span>
+              </SelectItem>
+              {chain.tokens.map((t, i) => (
+                <SelectItem key={t.address} value={String(i)}>
+                  <span className="flex w-full items-center justify-between gap-4">
+                    <span>{t.symbol} — {t.name}</span>
+                    <span className="font-mono text-xs text-muted-foreground">{balances[String(i)] ?? "…"}</span>
+                  </span>
+                </SelectItem>
+              ))}
+              <SelectItem value="custom">Custom token…</SelectItem>
+            </SelectContent>
+          </Select>
+          {assetIdx === "custom" && (
+            <div className="mt-2 flex gap-2">
+              <Input
+                className="font-mono"
+                placeholder="0xContractAddress…"
+                value={customAddr}
+                onChange={(e) => setCustomAddr(e.target.value)}
+              />
+              <Button type="button" onClick={resolveCustom} variant="outline" className="font-mono">
+                Resolve
+              </Button>
+            </div>
+          )}
+          {assetIdx === "custom" && customTok && (
+            <div className="mt-2 font-mono text-[10px] text-muted-foreground">
+              ✓ {customTok.symbol} · {customTok.name} · {customTok.decimals} decimals
+            </div>
+          )}
+        </div>
+
+        {/* Recipients textarea */}
+        <div>
+          <div className="flex items-center justify-between">
+            <Label className="font-mono text-xs uppercase tracking-widest">Recipients</Label>
+            <span className="font-mono text-[10px] text-muted-foreground">
+              one per line · "address" or "address,amount"
+            </span>
+          </div>
+          <Textarea
+            className="mt-2 min-h-[140px] font-mono text-xs"
+            placeholder={`0xabc...,12.5\n0xdef...,7\n0x123...   # uses Equal amount below`}
+            value={recipientsText}
+            onChange={(e) => setRecipientsText(e.target.value)}
+          />
+        </div>
+
+        {/* Equal amount */}
+        <div>
+          <Label className="font-mono text-xs uppercase tracking-widest">Equal amount (optional)</Label>
+          <Input
+            className="mt-2 font-mono"
+            type="text"
+            inputMode="decimal"
+            placeholder={`Applied to rows with no amount (${symbol})`}
+            value={equalAmount}
+            onChange={(e) => setEqualAmount(e.target.value)}
+          />
+        </div>
+
+        {/* Summary */}
+        <div className="rounded border border-border bg-muted/30 p-3 font-mono text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              {parsed.valid.length} valid recipient{parsed.valid.length === 1 ? "" : "s"}
+              {parsed.errors > 0 && <span className="text-destructive"> · {parsed.errors} error{parsed.errors === 1 ? "" : "s"}</span>}
+            </span>
+            <span>
+              Total: <span className="text-foreground">{formatUnits(totalWei, decimals)} {symbol}</span>
+            </span>
+          </div>
+          <div className="mt-1 text-[10px] text-muted-foreground">
+            Balance: {balanceForSelected ?? "…"} {symbol}
+            {!isNative && allowance !== null && (
+              <> · Allowance: {formatUnits(allowance, decimals)} {symbol}</>
+            )}
+          </div>
+          {parsed.errors > 0 && (
+            <ul className="mt-2 max-h-24 space-y-0.5 overflow-y-auto text-[10px] text-destructive">
+              {parsed.rows.filter((r) => r.error).slice(0, 10).map((r, i) => (
+                <li key={i}>line {r.line}: {r.error} — {r.address ?? ""}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Approval / Send */}
+        {!isNative && (
+          <label className="flex items-center gap-2 font-mono text-[10px] text-muted-foreground">
+            <input type="checkbox" checked={approveMax} onChange={(e) => setApproveMax(e.target.checked)} />
+            Approve unlimited (one-time, skips re-approve on next batch)
+          </label>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {needsApproval && (
+            <Button
+              type="button"
+              onClick={doApprove}
+              disabled={busy !== null || allowanceLoading || totalWei === 0n}
+              className="font-mono"
+            >
+              {busy === "approve" ? "Approving…" : `Approve ${symbol}`}
+            </Button>
+          )}
+          <Button
+            type="button"
+            onClick={doSend}
+            disabled={
+              busy !== null ||
+              parsed.valid.length === 0 ||
+              parsed.errors > 0 ||
+              (!isNative && (allowance === null || allowance < totalWei))
+            }
+            className="font-mono"
+          >
+            {busy === "send" ? "Sending…" : "Review & Send →"}
+          </Button>
+        </div>
+
+        {busy && status && <p className="font-mono text-xs text-muted-foreground">{status}</p>}
+        {isLedger && (
+          <p className="font-mono text-[10px] text-muted-foreground">
+            Ledger doesn't clear-sign Disperse — enable Blind Signing in the Ethereum app for the send tx. Approve clear-signs normally.
+          </p>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+
 function XpubPanel({ xpub }: { xpub: string }) {
   const [dataUrl, setDataUrl] = useState("");
   const [shown, setShown] = useState(false);
