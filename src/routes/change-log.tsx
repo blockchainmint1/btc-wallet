@@ -12,6 +12,17 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.6.0",
+    date: "2026-06-06",
+    changes: [
+      "Added Multi-Send tab to the wallet — pay many recipients in a single tx",
+      "Supports native (ETH/BNB) and ERC-20 tokens (USDC, USDT, DAI, WETH, or any custom contract)",
+      "Built on the Disperse contract on Ethereum, BSC, and Base",
+      "Automatic ERC-20 allowance check with one-click Approve (and optional unlimited approval)",
+      "Per-row recipient parsing with inline error highlighting and equal-amount shortcut",
+    ],
+  },
+  {
     version: "v1.4.8",
     date: "2026-06-05",
     changes: [
