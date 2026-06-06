@@ -590,6 +590,12 @@ function MultiSendPanel({
   const [approveMax, setApproveMax] = useState(false);
   const [busy, setBusy] = useState<null | "approve" | "send">(null);
   const [status, setStatus] = useState("");
+  const [lastTx, setLastTx] = useState<{
+    hash: string;
+    recipientCount: number;
+    total: string;
+    symbol: string;
+  } | null>(null);
 
   const isNative = assetIdx === "native";
   const selectedToken: TokenInfo | null = useMemo(() => {
