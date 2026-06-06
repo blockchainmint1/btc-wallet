@@ -825,7 +825,40 @@ function MultiSendPanel({
 
   return (
     <Card className="mt-4 p-6">
-      <div className="flex items-center justify-between">
+      {lastTx && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 font-mono text-sm text-emerald-600">
+            <Check className="h-5 w-5" />
+            <span className="font-semibold">Multi-Send successful</span>
+          </div>
+          <div className="rounded border border-border bg-muted/30 p-4 font-mono text-xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Tx hash</span>
+              <a
+                href={`${chain.explorer}/tx/${lastTx.hash}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 text-foreground hover:underline"
+              >
+                {shorten(lastTx.hash)} <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Recipients</span>
+              <span>{lastTx.recipientCount}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Total sent</span>
+              <span>{lastTx.total} {lastTx.symbol}</span>
+            </div>
+          </div>
+          <Button onClick={resetForm} className="font-mono">Send another →</Button>
+        </div>
+      )}
+
+      {!lastTx && (
+        <>
+          <div className="flex items-center justify-between">
         <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
           Multi-Send on {chain.name}
         </div>
