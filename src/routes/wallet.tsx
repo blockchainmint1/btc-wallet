@@ -774,12 +774,36 @@ function MultiSendPanel({
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
       void refreshBalances();
+      setLastTx({
+        hash: tx.hash,
+        recipientCount: recipients.length,
+        total: totalH,
+        symbol,
+      });
+      // Clear form so it doesn't look like the send didn't happen
+      setRecipientsText("");
+      setEqualAmount("");
+      setCustomAddr("");
+      setCustomTok(null);
+      setAssetIdx("native");
+      setApproveMax(false);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
       setBusy(null);
       setStatus("");
     }
+  }
+
+  function resetForm() {
+    setLastTx(null);
+    setRecipientsText("");
+    setEqualAmount("");
+    setCustomAddr("");
+    setCustomTok(null);
+    setAssetIdx("native");
+    setApproveMax(false);
+    setAllowance(null);
   }
 
   if (!disperseAddr) {
