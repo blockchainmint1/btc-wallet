@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { QrCode } from "lucide-react";
+import { QrCode, Check, ExternalLink } from "lucide-react";
 
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
@@ -590,6 +590,12 @@ function MultiSendPanel({
   const [approveMax, setApproveMax] = useState(false);
   const [busy, setBusy] = useState<null | "approve" | "send">(null);
   const [status, setStatus] = useState("");
+  const [lastTx, setLastTx] = useState<{
+    hash: string;
+    recipientCount: number;
+    total: string;
+    symbol: string;
+  } | null>(null);
 
   const isNative = assetIdx === "native";
   const selectedToken: TokenInfo | null = useMemo(() => {
@@ -768,12 +774,36 @@ function MultiSendPanel({
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
       void refreshBalances();
+      setLastTx({
+        hash: tx.hash,
+        recipientCount: recipients.length,
+        total: totalH,
+        symbol,
+      });
+      // Clear form so it doesn't look like the send didn't happen
+      setRecipientsText("");
+      setEqualAmount("");
+      setCustomAddr("");
+      setCustomTok(null);
+      setAssetIdx("native");
+      setApproveMax(false);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
       setBusy(null);
       setStatus("");
     }
+  }
+
+  function resetForm() {
+    setLastTx(null);
+    setRecipientsText("");
+    setEqualAmount("");
+    setCustomAddr("");
+    setCustomTok(null);
+    setAssetIdx("native");
+    setApproveMax(false);
+    setAllowance(null);
   }
 
   if (!disperseAddr) {
@@ -795,7 +825,40 @@ function MultiSendPanel({
 
   return (
     <Card className="mt-4 p-6">
-      <div className="flex items-center justify-between">
+      {lastTx && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 font-mono text-sm text-emerald-600">
+            <Check className="h-5 w-5" />
+            <span className="font-semibold">Multi-Send successful</span>
+          </div>
+          <div className="rounded border border-border bg-muted/30 p-4 font-mono text-xs space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Tx hash</span>
+              <a
+                href={`${chain.explorer}/tx/${lastTx.hash}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 text-foreground hover:underline"
+              >
+                {shorten(lastTx.hash)} <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Recipients</span>
+              <span>{lastTx.recipientCount}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-muted-foreground">Total sent</span>
+              <span>{lastTx.total} {lastTx.symbol}</span>
+            </div>
+          </div>
+          <Button onClick={resetForm} className="font-mono">Send another →</Button>
+        </div>
+      )}
+
+      {!lastTx && (
+        <>
+          <div className="flex items-center justify-between">
         <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
           Multi-Send on {chain.name}
         </div>
@@ -951,6 +1014,8 @@ function MultiSendPanel({
           </p>
         )}
       </div>
+        </>
+      )}
     </Card>
   );
 }
