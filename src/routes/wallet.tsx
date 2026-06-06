@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -34,12 +35,18 @@ import {
   sendToken,
 } from "@/lib/wallet/rpc";
 import {
+  approveDisperseWithKey,
   disperseEtherWithKey,
+  disperseTokenWithKey,
+  encodeApprove,
   encodeDisperseEther,
+  encodeDisperseToken,
   ethToWei,
+  getAllowance,
   getDisperseAddress,
+  UINT256_MAX,
 } from "@/lib/wallet/disperse";
-import { formatEther } from "ethers";
+import { formatEther, isAddress, parseUnits } from "ethers";
 
 
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
@@ -188,6 +195,7 @@ function WalletPage() {
                 <TabsTrigger value="balances">Balances</TabsTrigger>
                 <TabsTrigger value="receive">Receive</TabsTrigger>
                 <TabsTrigger value="send">Send</TabsTrigger>
+                <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
                 {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
                 <TabsTrigger value="xpub">xpub</TabsTrigger>
               </TabsList>
@@ -200,6 +208,14 @@ function WalletPage() {
               </TabsContent>
               <TabsContent value="send">
                 <SendPanel
+                  chainId={selectedChain}
+                  privateKey={privateKey}
+                  from={currentAddress}
+                  ledgerIndex={isLedger ? effectiveIndex : null}
+                />
+              </TabsContent>
+              <TabsContent value="multisend">
+                <MultiSendPanel
                   chainId={selectedChain}
                   privateKey={privateKey}
                   from={currentAddress}
