@@ -1014,6 +1014,8 @@ function MultiSendPanel({
           </p>
         )}
       </div>
+        </>
+      )}
     </Card>
   );
 }
