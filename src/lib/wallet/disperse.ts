@@ -17,6 +17,13 @@ const DISPERSE_BY_CHAIN: Partial<Record<ChainId, string>> = {
 
 export const DISPERSE_ABI = [
   "function disperseEther(address[] recipients, uint256[] values) payable",
+  "function disperseToken(address token, address[] recipients, uint256[] values)",
+  "function disperseTokenSimple(address token, address[] recipients, uint256[] values)",
+];
+
+export const ERC20_ALLOWANCE_ABI = [
+  "function allowance(address owner, address spender) view returns (uint256)",
+  "function approve(address spender, uint256 value) returns (bool)",
 ];
 
 export function getDisperseAddress(chainId: ChainId): string | null {
@@ -95,3 +102,71 @@ export function encodeDisperseEther(recipients: string[], values: bigint[]): { d
   return { data, value };
 }
 
+// ---------- ERC-20 multisend ----------
+
+/** Encode disperseToken calldata for low-level signers (e.g. Ledger). */
+export function encodeDisperseToken(
+  tokenAddress: string,
+  recipients: string[],
+  values: bigint[],
+): { data: string; value: bigint } {
+  if (recipients.length === 0) throw new Error("No recipients");
+  if (recipients.length !== values.length) throw new Error("recipients/values length mismatch");
+  const iface = new Interface(DISPERSE_ABI);
+  const data = iface.encodeFunctionData("disperseToken", [tokenAddress, recipients, values]);
+  return { data, value: 0n };
+}
+
+/** Encode an ERC-20 approve() calldata. */
+export function encodeApprove(spender: string, amount: bigint): { data: string; value: bigint } {
+  const iface = new Interface(ERC20_ALLOWANCE_ABI);
+  const data = iface.encodeFunctionData("approve", [spender, amount]);
+  return { data, value: 0n };
+}
+
+/** Read ERC-20 allowance for (owner → spender). */
+export async function getAllowance(
+  chainId: ChainId,
+  tokenAddress: string,
+  owner: string,
+  spender: string,
+): Promise<bigint> {
+  const provider = getProvider(chainId);
+  const c = new Contract(tokenAddress, ERC20_ALLOWANCE_ABI, provider);
+  return (await c.allowance(owner, spender)) as bigint;
+}
+
+/** Mnemonic / private-key flow: approve disperse to spend the token. */
+export async function approveDisperseWithKey(opts: {
+  chainId: ChainId;
+  privateKey: string;
+  tokenAddress: string;
+  amount: bigint;
+}) {
+  const provider = getProvider(opts.chainId);
+  const spender = getDisperseAddress(opts.chainId);
+  if (!spender) throw new Error(`Disperse contract not deployed on ${opts.chainId}`);
+  const wallet = new Wallet(opts.privateKey, provider);
+  const c = new Contract(opts.tokenAddress, ERC20_ALLOWANCE_ABI, wallet);
+  return await c.approve(spender, opts.amount);
+}
+
+/** Mnemonic / private-key flow: multisend ERC-20 tokens via Disperse. */
+export async function disperseTokenWithKey(opts: {
+  chainId: ChainId;
+  privateKey: string;
+  tokenAddress: string;
+  recipients: string[];
+  values: bigint[];
+}) {
+  const provider = getProvider(opts.chainId);
+  const address = getDisperseAddress(opts.chainId);
+  if (!address) throw new Error(`Disperse contract not deployed on ${opts.chainId}`);
+  const wallet = new Wallet(opts.privateKey, provider);
+  const c = new Contract(address, DISPERSE_ABI, wallet);
+  const tx = await c.disperseToken(opts.tokenAddress, opts.recipients, opts.values);
+  return tx;
+}
+
+/** Unlimited approval value (uint256 max). */
+export const UINT256_MAX = (1n << 256n) - 1n;
