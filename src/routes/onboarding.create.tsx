@@ -22,14 +22,18 @@ function CreatePage() {
   const navigate = useNavigate();
   const unlock = useWalletStore((s) => s.unlock);
   const [step, setStep] = useState<Step>("warning");
-  const mnemonic = useMemo(() => newMnemonic(128), []);
+  const [wordCount, setWordCount] = useState<12 | 24>(12);
+  const mnemonic = useMemo(
+    () => newMnemonic(wordCount === 24 ? 256 : 128),
+    [wordCount],
+  );
   const words = mnemonic.split(" ");
 
   // pick 3 random indices to confirm
   const confirmIdxs = useMemo(() => {
-    const all = Array.from({ length: 12 }, (_, i) => i);
+    const all = Array.from({ length: wordCount }, (_, i) => i);
     return all.sort(() => Math.random() - 0.5).slice(0, 3).sort((a, b) => a - b);
-  }, []);
+  }, [wordCount]);
   const [answers, setAnswers] = useState<Record<number, string>>({});
 
   const [password, setPassword] = useState("");
