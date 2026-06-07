@@ -22,14 +22,18 @@ function CreatePage() {
   const navigate = useNavigate();
   const unlock = useWalletStore((s) => s.unlock);
   const [step, setStep] = useState<Step>("warning");
-  const mnemonic = useMemo(() => newMnemonic(128), []);
+  const [wordCount, setWordCount] = useState<12 | 24>(12);
+  const mnemonic = useMemo(
+    () => newMnemonic(wordCount === 24 ? 256 : 128),
+    [wordCount],
+  );
   const words = mnemonic.split(" ");
 
   // pick 3 random indices to confirm
   const confirmIdxs = useMemo(() => {
-    const all = Array.from({ length: 12 }, (_, i) => i);
+    const all = Array.from({ length: wordCount }, (_, i) => i);
     return all.sort(() => Math.random() - 0.5).slice(0, 3).sort((a, b) => a - b);
-  }, []);
+  }, [wordCount]);
   const [answers, setAnswers] = useState<Record<number, string>>({});
 
   const [password, setPassword] = useState("");
@@ -71,11 +75,43 @@ function CreatePage() {
           <Card className="p-8">
             <h1 className="font-mono text-2xl font-bold">Before you generate a seed</h1>
             <ul className="mt-6 space-y-3 text-sm text-muted-foreground">
-              <li>· The 12 words you're about to see ARE your wallet. Anyone with them controls your funds.</li>
+              <li>· The {wordCount} words you're about to see ARE your wallet. Anyone with them controls your funds.</li>
               <li>· Write them down on paper. Never store them in plain text, email, or cloud notes.</li>
               <li>· This page never sends your seed anywhere. It exists only in your browser memory.</li>
               <li>· You'll set a password to encrypt the seed locally. The password protects this device only.</li>
             </ul>
+
+            <div className="mt-8">
+              <Label className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+                Phrase length
+              </Label>
+              <div className="mt-2 inline-flex rounded border border-border bg-muted/30 p-1 font-mono text-sm">
+                <button
+                  type="button"
+                  onClick={() => setWordCount(12)}
+                  className={`rounded px-4 py-1.5 transition ${
+                    wordCount === 12 ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  12 words
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWordCount(24)}
+                  className={`rounded px-4 py-1.5 transition ${
+                    wordCount === 24 ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  24 words
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {wordCount === 12
+                  ? "128-bit entropy. Standard and plenty secure."
+                  : "256-bit entropy. Matches Ledger's default; import-compatible with hardware wallets later."}
+              </p>
+            </div>
+
             <Button onClick={() => setStep("reveal")} className="mt-8 font-mono">I understand, show my seed →</Button>
           </Card>
         )}
@@ -83,7 +119,7 @@ function CreatePage() {
         {step === "reveal" && (
           <Card className="p-8">
             <h1 className="font-mono text-2xl font-bold">Your recovery phrase</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Write these 12 words down in order.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Write these {wordCount} words down in order.</p>
             <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {words.map((w, i) => (
                 <div key={i} className="flex items-center gap-2 rounded border border-border bg-muted/30 px-3 py-2 font-mono text-sm">
