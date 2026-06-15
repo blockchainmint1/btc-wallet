@@ -1125,6 +1125,38 @@ function ScanPanel({
     }
   }
 
+  async function executeSweep(row: ScanRow, asset: "native" | TokenInfo): Promise<{ hash: string } | null> {
+    let amount: string;
+    if (asset === "native") {
+      setStatus("Estimating gas…");
+      const est = await estimateNativeSweep(chainId, row.address);
+      if (est.sendable <= 0n) {
+        throw new Error(`Balance too low to cover gas (need ~${est.formattedCost} ${chain.symbol})`);
+      }
+      amount = est.formattedSendable;
+    } else {
+      const found = row.tokens.find((t) => t.token.address === asset.address);
+      if (!found) throw new Error("Token balance missing");
+      amount = found.formatted;
+    }
+
+    if (secret.kind === "ledger") {
+      setStatus("Awaiting Ledger confirmation…");
+      const { eth } = await connectLedger();
+      return asset === "native"
+        ? await ledgerSendNative({ eth, index: row.index, chainId, to: destination.trim(), amount })
+        : await ledgerSendToken({ eth, index: row.index, chainId, token: asset, to: destination.trim(), amount });
+    } else if (secret.kind === "mnemonic") {
+      const pk = derivePrivateKey(secret.value, row.index);
+      setStatus("Signing & broadcasting…");
+      return asset === "native"
+        ? await sendNative({ chainId, privateKey: pk, to: destination.trim(), amount })
+        : await sendToken({ chainId, privateKey: pk, token: asset, to: destination.trim(), amount });
+    } else {
+      throw new Error("Imported single-key wallets cannot sweep multiple addresses");
+    }
+  }
+
   async function sweep(row: ScanRow, asset: "native" | TokenInfo) {
     if (!/^0x[a-fA-F0-9]{40}$/.test(destination.trim())) {
       toast.error("Set a valid destination address first");
@@ -1138,44 +1170,24 @@ function ScanPanel({
     setSweepingKey(key);
     setStatus("");
     try {
-      let amount: string;
+      // Confirmation prompts
       if (asset === "native") {
-        setStatus("Estimating gas…");
         const est = await estimateNativeSweep(chainId, row.address);
-        if (est.sendable <= 0n) {
-          throw new Error(`Balance too low to cover gas (need ~${est.formattedCost} ${chain.symbol})`);
-        }
-        amount = est.formattedSendable;
-        if (!confirm(`Sweep ${amount} ${chain.symbol} (after ~${est.formattedCost} gas) from #${row.index} ${row.address} → ${destination}?`)) {
+        if (est.sendable <= 0n) throw new Error(`Balance too low to cover gas (need ~${est.formattedCost} ${chain.symbol})`);
+        if (!confirm(`Sweep ${est.formattedSendable} ${chain.symbol} (after ~${est.formattedCost} gas) from #${row.index} ${row.address} → ${destination}?`)) {
           setSweepingKey(null);
           return;
         }
       } else {
         const found = row.tokens.find((t) => t.token.address === asset.address);
         if (!found) throw new Error("Token balance missing");
-        amount = found.formatted;
-        if (!confirm(`Sweep ${amount} ${asset.symbol} from #${row.index} ${row.address} → ${destination}? (gas paid in ${chain.symbol})`)) {
+        if (!confirm(`Sweep ${found.formatted} ${asset.symbol} from #${row.index} ${row.address} → ${destination}? (gas paid in ${chain.symbol})`)) {
           setSweepingKey(null);
           return;
         }
       }
-
-      let tx;
-      if (secret.kind === "ledger") {
-        setStatus("Awaiting Ledger confirmation…");
-        const { eth } = await connectLedger();
-        tx = asset === "native"
-          ? await ledgerSendNative({ eth, index: row.index, chainId, to: destination.trim(), amount })
-          : await ledgerSendToken({ eth, index: row.index, chainId, token: asset, to: destination.trim(), amount });
-      } else if (secret.kind === "mnemonic") {
-        const pk = derivePrivateKey(secret.value, row.index);
-        setStatus("Signing & broadcasting…");
-        tx = asset === "native"
-          ? await sendNative({ chainId, privateKey: pk, to: destination.trim(), amount })
-          : await sendToken({ chainId, privateKey: pk, token: asset, to: destination.trim(), amount });
-      } else {
-        throw new Error("Imported single-key wallets cannot sweep multiple addresses");
-      }
+      const tx = await executeSweep(row, asset);
+      if (!tx) return;
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
     } catch (e) {
@@ -1185,6 +1197,59 @@ function ScanPanel({
       setStatus("");
     }
   }
+
+  async function sweepAll() {
+    if (!/^0x[a-fA-F0-9]{40}$/.test(destination.trim())) {
+      toast.error("Set a valid destination address first");
+      return;
+    }
+    const dest = destination.trim().toLowerCase();
+    // Build job list: tokens first per row, then native last (so token gas isn't spent first)
+    type Job = { row: ScanRow; asset: "native" | TokenInfo };
+    const jobs: Job[] = [];
+    const visible = rows.filter((r) => r.tokens.length > 0 || !hideNative);
+    for (const row of visible) {
+      if (row.address.toLowerCase() === dest) continue;
+      for (const t of row.tokens) jobs.push({ row, asset: t.token });
+    }
+    if (!hideNative) {
+      for (const row of visible) {
+        if (row.address.toLowerCase() === dest) continue;
+        if (row.native.raw > 0n) jobs.push({ row, asset: "native" });
+      }
+    }
+    if (jobs.length === 0) {
+      toast.info("Nothing to sweep");
+      return;
+    }
+    const ledgerNote = isLedger ? `\n\nYou will be prompted on your Ledger for each transaction.` : "";
+    if (!confirm(`Sweep ALL ${jobs.length} balance${jobs.length === 1 ? "" : "s"} → ${destination}?${ledgerNote}\n\nFailures will be skipped and reported at the end.`)) {
+      return;
+    }
+    let ok = 0;
+    let failed = 0;
+    for (let i = 0; i < jobs.length; i++) {
+      const { row, asset } = jobs[i];
+      const key = `${row.index}-${asset === "native" ? "native" : asset.address}`;
+      setSweepingKey(key);
+      setStatus(`Sweeping ${i + 1}/${jobs.length}…`);
+      try {
+        const tx = await executeSweep(row, asset);
+        if (tx) {
+          ok++;
+          toast.success(`#${row.index} ${asset === "native" ? chain.symbol : asset.symbol}: ${tx.hash.slice(0, 12)}…`);
+        }
+      } catch (e) {
+        failed++;
+        toast.error(`#${row.index} ${asset === "native" ? chain.symbol : asset.symbol}: ${(e as Error).message}`);
+      }
+    }
+    setSweepingKey(null);
+    setStatus("");
+    if (failed === 0) toast.success(`Swept ${ok}/${jobs.length} balances`);
+    else toast.warning(`Swept ${ok}/${jobs.length} — ${failed} failed`);
+  }
+
 
   return (
     <Card className="mt-4 p-6">
@@ -1237,6 +1302,20 @@ function ScanPanel({
 
       {rows.length > 0 && (
         <div className="mt-6 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              {rows.filter((r) => r.tokens.length > 0 || !hideNative).length} address{rows.filter((r) => r.tokens.length > 0 || !hideNative).length === 1 ? "" : "es"} with balance
+            </div>
+            <Button
+              size="sm"
+              onClick={sweepAll}
+              disabled={sweepingKey !== null}
+              className="font-mono"
+            >
+              {sweepingKey !== null ? (status || "Sweeping…") : "Sweep All"}
+            </Button>
+          </div>
+
           {rows.filter((r) => r.tokens.length > 0 || !hideNative).map((row) => (
             <div key={row.index} className="rounded border border-border p-4">
               <div className="flex items-center justify-between gap-2">
