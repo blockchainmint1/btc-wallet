@@ -1387,8 +1387,10 @@ function FundGasPanel({
   const disperseAddr = getDisperseAddress(chainId);
   const isLedger = secret.kind === "ledger";
   const [equalAmount, setEqualAmount] = useState("");
+  const [smartAmount, setSmartAmount] = useState("0.001");
   const [skipZero, setSkipZero] = useState(true);
   const [busy, setBusy] = useState<null | "smart" | "equal">(null);
+
   const [status, setStatus] = useState("");
   const [sweepCost, setSweepCost] = useState<bigint | null>(null);
   const [sourceBalance, setSourceBalance] = useState<bigint | null>(null);
@@ -1419,17 +1421,17 @@ function FundGasPanel({
   // Suggested per-address amount = ~1.5x a single sweep tx
   const suggested = sweepCost ? formatEther((sweepCost * 150n) / 100n) : "";
 
-  // Smart top-up: addresses with tokens but native < sweepCost
+  // Smart top-up: addresses with tokens but native < sweepCost. Each gets a flat configurable amount.
   const smartTargets = useMemo(() => {
     if (!sweepCost) return [];
+    let flat: bigint;
+    try { flat = smartAmount && Number(smartAmount) > 0 ? ethToWei(smartAmount) : 0n; }
+    catch { flat = 0n; }
     return rows
       .filter((r) => r.tokens.length > 0 && r.index !== 0 && r.native.raw < sweepCost)
-      .map((r) => {
-        const needed = sweepCost - r.native.raw;
-        const topUp = (needed * 120n) / 100n; // 20% buffer
-        return { index: r.index, address: r.address, topUp, currentNative: r.native.raw };
-      });
-  }, [rows, sweepCost]);
+      .map((r) => ({ index: r.index, address: r.address, topUp: flat, currentNative: r.native.raw }));
+  }, [rows, sweepCost, smartAmount]);
+
 
   const smartTotal = smartTargets.reduce((a, t) => a + t.topUp, 0n);
 
@@ -1550,8 +1552,28 @@ function FundGasPanel({
         <div className="rounded border border-border p-3">
           <div className="font-mono text-xs uppercase tracking-widest">Smart top‑up</div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Funds only scanned addresses that hold tokens but lack gas. Sends (gas_cost − balance) × 1.2.
+            Sends a flat amount to every scanned address that holds tokens but lacks gas.
           </p>
+          <div className="mt-3">
+            <Label className="font-mono text-[10px] uppercase tracking-widest">Amount per address ({chain.symbol})</Label>
+            <Input
+              className="mt-1 font-mono"
+              type="text"
+              inputMode="decimal"
+              placeholder="0.001"
+              value={smartAmount}
+              onChange={(e) => setSmartAmount(e.target.value)}
+            />
+            {suggested && (
+              <button
+                type="button"
+                className="mt-1 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+                onClick={() => setSmartAmount(suggested)}
+              >
+                Use gas‑only ({suggested})
+              </button>
+            )}
+          </div>
           <div className="mt-3 font-mono text-xs">
             {smartTargets.length === 0
               ? <span className="text-muted-foreground">No targets {rows.length === 0 ? "(scan first)" : "(everyone has enough gas)"}</span>
@@ -1565,9 +1587,10 @@ function FundGasPanel({
                   </ul>
                 </>}
           </div>
+
           <Button
             onClick={fundSmart}
-            disabled={!disperseAddr || busy !== null || smartTargets.length === 0}
+            disabled={!disperseAddr || busy !== null || smartTargets.length === 0 || !smartAmount || Number(smartAmount) <= 0}
             className="mt-3 w-full font-mono"
             size="sm"
           >
