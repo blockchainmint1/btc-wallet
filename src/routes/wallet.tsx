@@ -1552,8 +1552,28 @@ function FundGasPanel({
         <div className="rounded border border-border p-3">
           <div className="font-mono text-xs uppercase tracking-widest">Smart top‑up</div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Funds only scanned addresses that hold tokens but lack gas. Sends (gas_cost − balance) × 1.2.
+            Sends a flat amount to every scanned address that holds tokens but lacks gas.
           </p>
+          <div className="mt-3">
+            <Label className="font-mono text-[10px] uppercase tracking-widest">Amount per address ({chain.symbol})</Label>
+            <Input
+              className="mt-1 font-mono"
+              type="text"
+              inputMode="decimal"
+              placeholder="0.001"
+              value={smartAmount}
+              onChange={(e) => setSmartAmount(e.target.value)}
+            />
+            {suggested && (
+              <button
+                type="button"
+                className="mt-1 font-mono text-[10px] text-muted-foreground hover:text-foreground"
+                onClick={() => setSmartAmount(suggested)}
+              >
+                Use gas‑only ({suggested})
+              </button>
+            )}
+          </div>
           <div className="mt-3 font-mono text-xs">
             {smartTargets.length === 0
               ? <span className="text-muted-foreground">No targets {rows.length === 0 ? "(scan first)" : "(everyone has enough gas)"}</span>
@@ -1567,6 +1587,7 @@ function FundGasPanel({
                   </ul>
                 </>}
           </div>
+
           <Button
             onClick={fundSmart}
             disabled={!disperseAddr || busy !== null || smartTargets.length === 0}
