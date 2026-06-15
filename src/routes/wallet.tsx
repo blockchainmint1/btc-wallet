@@ -1421,17 +1421,17 @@ function FundGasPanel({
   // Suggested per-address amount = ~1.5x a single sweep tx
   const suggested = sweepCost ? formatEther((sweepCost * 150n) / 100n) : "";
 
-  // Smart top-up: addresses with tokens but native < sweepCost
+  // Smart top-up: addresses with tokens but native < sweepCost. Each gets a flat configurable amount.
   const smartTargets = useMemo(() => {
     if (!sweepCost) return [];
+    let flat: bigint;
+    try { flat = smartAmount && Number(smartAmount) > 0 ? ethToWei(smartAmount) : 0n; }
+    catch { flat = 0n; }
     return rows
       .filter((r) => r.tokens.length > 0 && r.index !== 0 && r.native.raw < sweepCost)
-      .map((r) => {
-        const needed = sweepCost - r.native.raw;
-        const topUp = (needed * 120n) / 100n; // 20% buffer
-        return { index: r.index, address: r.address, topUp, currentNative: r.native.raw };
-      });
-  }, [rows, sweepCost]);
+      .map((r) => ({ index: r.index, address: r.address, topUp: flat, currentNative: r.native.raw }));
+  }, [rows, sweepCost, smartAmount]);
+
 
   const smartTotal = smartTargets.reduce((a, t) => a + t.topUp, 0n);
 
