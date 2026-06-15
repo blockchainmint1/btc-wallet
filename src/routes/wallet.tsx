@@ -1302,6 +1302,20 @@ function ScanPanel({
 
       {rows.length > 0 && (
         <div className="mt-6 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              {rows.filter((r) => r.tokens.length > 0 || !hideNative).length} address{rows.filter((r) => r.tokens.length > 0 || !hideNative).length === 1 ? "" : "es"} with balance
+            </div>
+            <Button
+              size="sm"
+              onClick={sweepAll}
+              disabled={sweepingKey !== null}
+              className="font-mono"
+            >
+              {sweepingKey !== null ? (status || "Sweeping…") : "Sweep All"}
+            </Button>
+          </div>
+
           {rows.filter((r) => r.tokens.length > 0 || !hideNative).map((row) => (
             <div key={row.index} className="rounded border border-border p-4">
               <div className="flex items-center justify-between gap-2">
