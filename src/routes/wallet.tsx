@@ -1590,7 +1590,7 @@ function FundGasPanel({
 
           <Button
             onClick={fundSmart}
-            disabled={!disperseAddr || busy !== null || smartTargets.length === 0}
+            disabled={!disperseAddr || busy !== null || smartTargets.length === 0 || !smartAmount || Number(smartAmount) <= 0}
             className="mt-3 w-full font-mono"
             size="sm"
           >
