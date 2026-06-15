@@ -1387,8 +1387,10 @@ function FundGasPanel({
   const disperseAddr = getDisperseAddress(chainId);
   const isLedger = secret.kind === "ledger";
   const [equalAmount, setEqualAmount] = useState("");
+  const [smartAmount, setSmartAmount] = useState("0.001");
   const [skipZero, setSkipZero] = useState(true);
   const [busy, setBusy] = useState<null | "smart" | "equal">(null);
+
   const [status, setStatus] = useState("");
   const [sweepCost, setSweepCost] = useState<bigint | null>(null);
   const [sourceBalance, setSourceBalance] = useState<bigint | null>(null);
