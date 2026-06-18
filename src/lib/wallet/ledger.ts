@@ -498,10 +498,15 @@ async function signAndBroadcast(
   const vNum = parseInt(sig.v, 16);
   const isLegacy = tx.type === null || tx.type === 0;
   if (isLegacy) {
-    // EIP-155 legacy: v = chainId*2 + 35 + recoveryId. Let ethers derive yParity from networkV.
+    // EIP-155 legacy: v = chainId*2 + 35 + recoveryId. Derive yParity from chainId.
+    const chainId = Number(tx.chainId ?? 0n);
+    const recoveryId = chainId > 0 ? vNum - 35 - chainId * 2 : vNum - 27;
+    const yParity = (recoveryId & 1) as 0 | 1;
     tx.signature = {
       r: "0x" + sig.r,
       s: "0x" + sig.s,
+      v: 27 + yParity,
+      yParity,
       networkV: BigInt(vNum),
     } as never;
   } else {
