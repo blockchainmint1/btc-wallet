@@ -82,7 +82,8 @@ export async function disperseEtherWithKey(opts: {
   const wallet = new Wallet(opts.privateKey, provider);
   const c = new Contract(address, DISPERSE_ABI, wallet);
   const value = opts.values.reduce((a, b) => a + b, 0n);
-  const tx = await c.disperseEther(opts.recipients, opts.values, { value });
+  const fee = await getFeeFields(opts.chainId, provider);
+  const tx = await c.disperseEther(opts.recipients, opts.values, { value, ...fee });
   return tx;
 }
 
