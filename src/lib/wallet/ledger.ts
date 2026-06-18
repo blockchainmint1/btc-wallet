@@ -369,15 +369,16 @@ export function deriveAddressesFromXpub(xpub: string, count: number, offset = 0)
 
 async function buildTx(opts: {
   provider: JsonRpcProvider | FallbackProvider;
+  chainKey: ChainId;
   chainId: number;
   from: string;
   to: string;
   value: bigint;
   data: string;
 }): Promise<Transaction> {
-  const [nonce, feeData, gasLimit] = await Promise.all([
+  const [nonce, fee, gasLimit] = await Promise.all([
     opts.provider.getTransactionCount(opts.from),
-    opts.provider.getFeeData(),
+    getFeeFields(opts.chainKey, opts.provider),
     opts.provider.estimateGas({ from: opts.from, to: opts.to, value: opts.value, data: opts.data }),
   ]);
   const tx = Transaction.from({
@@ -386,13 +387,12 @@ async function buildTx(opts: {
     data: opts.data,
     chainId: opts.chainId,
     nonce,
-    type: 2,
-    maxFeePerGas: feeData.maxFeePerGas ?? undefined,
-    maxPriorityFeePerGas: feeData.maxPriorityFeePerGas ?? undefined,
     gasLimit,
+    ...fee,
   });
   return tx;
 }
+
 
 export async function ledgerSendNative(opts: {
   eth: EthType;
