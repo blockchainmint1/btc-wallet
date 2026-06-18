@@ -51,9 +51,9 @@ export async function buildDisperseEtherTx(input: DisperseInput): Promise<Transa
   const data = iface.encodeFunctionData("disperseEther", [input.recipients, input.values]);
   const value = input.values.reduce((a, b) => a + b, 0n);
 
-  const [nonce, feeData, gasLimit] = await Promise.all([
+  const [nonce, fee, gasLimit] = await Promise.all([
     provider.getTransactionCount(input.from),
-    provider.getFeeData(),
+    getFeeFields(input.chainId, provider),
     provider.estimateGas({ from: input.from, to: address, value, data }),
   ]);
 
@@ -63,11 +63,9 @@ export async function buildDisperseEtherTx(input: DisperseInput): Promise<Transa
     data,
     chainId: chain.chainId,
     nonce,
-    type: 2,
-    maxFeePerGas: feeData.maxFeePerGas ?? undefined,
-    maxPriorityFeePerGas: feeData.maxPriorityFeePerGas ?? undefined,
     // Add a 20% buffer so we don't run out under contention.
     gasLimit: (gasLimit * 120n) / 100n,
+    ...fee,
   });
 }
 
