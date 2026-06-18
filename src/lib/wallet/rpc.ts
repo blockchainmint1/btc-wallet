@@ -1,6 +1,7 @@
 import { Contract, FallbackProvider, JsonRpcProvider, Wallet, formatUnits, parseUnits } from "ethers";
 export { formatUnits };
 import { CHAINS, type ChainId, type TokenInfo } from "./chains";
+import { getEffectiveGasPrice, getFeeFields } from "./fees";
 
 const ERC20_ABI = [
   "function balanceOf(address) view returns (uint256)",
