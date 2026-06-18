@@ -407,6 +407,7 @@ export async function ledgerSendNative(opts: {
   const { address: from } = await opts.eth.getAddress(path, false, false);
   const tx = await buildTx({
     provider,
+    chainKey: opts.chainId,
     chainId: chain.chainId,
     from,
     to: opts.to,
@@ -433,6 +434,7 @@ export async function ledgerSendRaw(opts: {
   const { address: from } = await opts.eth.getAddress(path, false, false);
   const tx = await buildTx({
     provider,
+    chainKey: opts.chainId,
     chainId: chain.chainId,
     from,
     to: opts.to,
@@ -462,6 +464,7 @@ export async function ledgerSendToken(opts: {
   ]);
   const tx = await buildTx({
     provider,
+    chainKey: opts.chainId,
     chainId: chain.chainId,
     from,
     to: opts.token.address,
