@@ -83,9 +83,8 @@ export async function sendToken(opts: {
 /** Estimate the max native amount that can be swept (balance minus gas cost). */
 export async function estimateNativeSweep(chainId: ChainId, from: string) {
   const p = getProvider(chainId);
-  const [bal, fee] = await Promise.all([p.getBalance(from), p.getFeeData()]);
+  const [bal, maxFee] = await Promise.all([p.getBalance(from), getEffectiveGasPrice(chainId, p)]);
   const gasLimit = 21000n;
-  const maxFee = fee.maxFeePerGas ?? fee.gasPrice ?? 0n;
   const cost = gasLimit * maxFee;
   const sendable = bal > cost ? bal - cost : 0n;
   return {
@@ -101,8 +100,7 @@ export async function estimateNativeSweep(chainId: ChainId, from: string) {
 /** Estimate the gas cost (in wei) of a single 21k native transfer on this chain. */
 export async function getNativeSweepCost(chainId: ChainId): Promise<bigint> {
   const p = getProvider(chainId);
-  const fee = await p.getFeeData();
-  const maxFee = fee.maxFeePerGas ?? fee.gasPrice ?? 0n;
+  const maxFee = await getEffectiveGasPrice(chainId, p);
   return 21000n * maxFee;
 }
 
