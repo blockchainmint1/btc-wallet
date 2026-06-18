@@ -495,15 +495,25 @@ async function signAndBroadcast(
     // Ignore — device will require blind signing
   }
   const sig = await eth.signTransaction(path, unsignedHex, resolution);
-  // EIP-1559: yParity is 0/1
   const vNum = parseInt(sig.v, 16);
-  tx.signature = {
-    r: "0x" + sig.r,
-    s: "0x" + sig.s,
-    v: vNum,
-    yParity: (vNum & 1) as 0 | 1,
-    networkV: null,
-  } as never;
+  const isLegacy = tx.type === null || tx.type === 0;
+  if (isLegacy) {
+    // EIP-155 legacy: v = chainId*2 + 35 + recoveryId. Let ethers derive yParity from networkV.
+    tx.signature = {
+      r: "0x" + sig.r,
+      s: "0x" + sig.s,
+      networkV: BigInt(vNum),
+    } as never;
+  } else {
+    // EIP-1559 / EIP-2930: v is 0/1 (yParity)
+    tx.signature = {
+      r: "0x" + sig.r,
+      s: "0x" + sig.s,
+      v: vNum,
+      yParity: (vNum & 1) as 0 | 1,
+      networkV: null,
+    } as never;
+  }
   const raw = tx.serialized;
   // Ensure raw is hex-encoded (some ethers versions return non-prefixed)
   const broadcastTx = raw.startsWith("0x") ? raw : hexlify(raw);
