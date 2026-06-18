@@ -1,6 +1,7 @@
 import { Contract, FallbackProvider, JsonRpcProvider, Wallet, formatUnits, parseUnits } from "ethers";
 export { formatUnits };
 import { CHAINS, type ChainId, type TokenInfo } from "./chains";
+import { getEffectiveGasPrice, getFeeFields } from "./fees";
 
 const ERC20_ABI = [
   "function balanceOf(address) view returns (uint256)",
@@ -55,9 +56,11 @@ export async function sendNative(opts: {
 }) {
   const p = getProvider(opts.chainId);
   const wallet = new Wallet(opts.privateKey, p);
+  const fee = await getFeeFields(opts.chainId, p);
   const tx = await wallet.sendTransaction({
     to: opts.to,
     value: parseUnits(opts.amount, 18),
+    ...fee,
   });
   return tx;
 }
@@ -72,16 +75,16 @@ export async function sendToken(opts: {
   const p = getProvider(opts.chainId);
   const wallet = new Wallet(opts.privateKey, p);
   const c = new Contract(opts.token.address, ERC20_ABI, wallet);
-  const tx = await c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals));
+  const fee = await getFeeFields(opts.chainId, p);
+  const tx = await c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals), { ...fee });
   return tx;
 }
 
 /** Estimate the max native amount that can be swept (balance minus gas cost). */
 export async function estimateNativeSweep(chainId: ChainId, from: string) {
   const p = getProvider(chainId);
-  const [bal, fee] = await Promise.all([p.getBalance(from), p.getFeeData()]);
+  const [bal, maxFee] = await Promise.all([p.getBalance(from), getEffectiveGasPrice(chainId, p)]);
   const gasLimit = 21000n;
-  const maxFee = fee.maxFeePerGas ?? fee.gasPrice ?? 0n;
   const cost = gasLimit * maxFee;
   const sendable = bal > cost ? bal - cost : 0n;
   return {
@@ -97,8 +100,7 @@ export async function estimateNativeSweep(chainId: ChainId, from: string) {
 /** Estimate the gas cost (in wei) of a single 21k native transfer on this chain. */
 export async function getNativeSweepCost(chainId: ChainId): Promise<bigint> {
   const p = getProvider(chainId);
-  const fee = await p.getFeeData();
-  const maxFee = fee.maxFeePerGas ?? fee.gasPrice ?? 0n;
+  const maxFee = await getEffectiveGasPrice(chainId, p);
   return 21000n * maxFee;
 }
 

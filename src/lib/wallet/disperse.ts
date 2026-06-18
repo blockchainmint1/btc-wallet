@@ -5,6 +5,7 @@ import { Contract, Interface, Transaction, Wallet, parseUnits } from "ethers";
 import type { ChainId } from "./chains";
 import { CHAINS } from "./chains";
 import { getProvider } from "./rpc";
+import { getFeeFields } from "./fees";
 
 const DISPERSE_ADDRESS = "0xD152f549545093347A162Dce210e7293f1452150";
 
@@ -50,9 +51,9 @@ export async function buildDisperseEtherTx(input: DisperseInput): Promise<Transa
   const data = iface.encodeFunctionData("disperseEther", [input.recipients, input.values]);
   const value = input.values.reduce((a, b) => a + b, 0n);
 
-  const [nonce, feeData, gasLimit] = await Promise.all([
+  const [nonce, fee, gasLimit] = await Promise.all([
     provider.getTransactionCount(input.from),
-    provider.getFeeData(),
+    getFeeFields(input.chainId, provider),
     provider.estimateGas({ from: input.from, to: address, value, data }),
   ]);
 
@@ -62,11 +63,9 @@ export async function buildDisperseEtherTx(input: DisperseInput): Promise<Transa
     data,
     chainId: chain.chainId,
     nonce,
-    type: 2,
-    maxFeePerGas: feeData.maxFeePerGas ?? undefined,
-    maxPriorityFeePerGas: feeData.maxPriorityFeePerGas ?? undefined,
     // Add a 20% buffer so we don't run out under contention.
     gasLimit: (gasLimit * 120n) / 100n,
+    ...fee,
   });
 }
 
@@ -83,7 +82,8 @@ export async function disperseEtherWithKey(opts: {
   const wallet = new Wallet(opts.privateKey, provider);
   const c = new Contract(address, DISPERSE_ABI, wallet);
   const value = opts.values.reduce((a, b) => a + b, 0n);
-  const tx = await c.disperseEther(opts.recipients, opts.values, { value });
+  const fee = await getFeeFields(opts.chainId, provider);
+  const tx = await c.disperseEther(opts.recipients, opts.values, { value, ...fee });
   return tx;
 }
 

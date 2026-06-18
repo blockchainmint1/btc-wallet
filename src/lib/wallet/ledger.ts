@@ -190,6 +190,7 @@ import {
 import type { ChainId, TokenInfo } from "./chains";
 import { CHAINS } from "./chains";
 import { getProvider } from "./rpc";
+import { getFeeFields } from "./fees";
 
 export const LEDGER_ACCOUNT_PATH = "44'/60'/0'";
 export const LEDGER_PARENT_PATH = "44'/60'";
@@ -368,15 +369,16 @@ export function deriveAddressesFromXpub(xpub: string, count: number, offset = 0)
 
 async function buildTx(opts: {
   provider: JsonRpcProvider | FallbackProvider;
+  chainKey: ChainId;
   chainId: number;
   from: string;
   to: string;
   value: bigint;
   data: string;
 }): Promise<Transaction> {
-  const [nonce, feeData, gasLimit] = await Promise.all([
+  const [nonce, fee, gasLimit] = await Promise.all([
     opts.provider.getTransactionCount(opts.from),
-    opts.provider.getFeeData(),
+    getFeeFields(opts.chainKey, opts.provider),
     opts.provider.estimateGas({ from: opts.from, to: opts.to, value: opts.value, data: opts.data }),
   ]);
   const tx = Transaction.from({
@@ -385,13 +387,12 @@ async function buildTx(opts: {
     data: opts.data,
     chainId: opts.chainId,
     nonce,
-    type: 2,
-    maxFeePerGas: feeData.maxFeePerGas ?? undefined,
-    maxPriorityFeePerGas: feeData.maxPriorityFeePerGas ?? undefined,
     gasLimit,
+    ...fee,
   });
   return tx;
 }
+
 
 export async function ledgerSendNative(opts: {
   eth: EthType;
@@ -406,6 +407,7 @@ export async function ledgerSendNative(opts: {
   const { address: from } = await opts.eth.getAddress(path, false, false);
   const tx = await buildTx({
     provider,
+    chainKey: opts.chainId,
     chainId: chain.chainId,
     from,
     to: opts.to,
@@ -432,6 +434,7 @@ export async function ledgerSendRaw(opts: {
   const { address: from } = await opts.eth.getAddress(path, false, false);
   const tx = await buildTx({
     provider,
+    chainKey: opts.chainId,
     chainId: chain.chainId,
     from,
     to: opts.to,
@@ -461,6 +464,7 @@ export async function ledgerSendToken(opts: {
   ]);
   const tx = await buildTx({
     provider,
+    chainKey: opts.chainId,
     chainId: chain.chainId,
     from,
     to: opts.token.address,
