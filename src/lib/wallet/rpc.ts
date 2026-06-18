@@ -56,9 +56,11 @@ export async function sendNative(opts: {
 }) {
   const p = getProvider(opts.chainId);
   const wallet = new Wallet(opts.privateKey, p);
+  const fee = await getFeeFields(opts.chainId, p);
   const tx = await wallet.sendTransaction({
     to: opts.to,
     value: parseUnits(opts.amount, 18),
+    ...fee,
   });
   return tx;
 }
@@ -73,7 +75,8 @@ export async function sendToken(opts: {
   const p = getProvider(opts.chainId);
   const wallet = new Wallet(opts.privateKey, p);
   const c = new Contract(opts.token.address, ERC20_ABI, wallet);
-  const tx = await c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals));
+  const fee = await getFeeFields(opts.chainId, p);
+  const tx = await c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals), { ...fee });
   return tx;
 }
 
