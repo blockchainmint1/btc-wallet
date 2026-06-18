@@ -5,6 +5,7 @@ import { Contract, Interface, Transaction, Wallet, parseUnits } from "ethers";
 import type { ChainId } from "./chains";
 import { CHAINS } from "./chains";
 import { getProvider } from "./rpc";
+import { getFeeFields } from "./fees";
 
 const DISPERSE_ADDRESS = "0xD152f549545093347A162Dce210e7293f1452150";
 
