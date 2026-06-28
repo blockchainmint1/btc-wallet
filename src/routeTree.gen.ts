@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ManifestoRouteImport } from './routes/manifesto'
 import { Route as LedgerRouteImport } from './routes/ledger'
 import { Route as ChangeLogRouteImport } from './routes/change-log'
 import { Route as BalancesRouteImport } from './routes/balances'
@@ -34,6 +35,11 @@ const TermsRoute = TermsRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManifestoRoute = ManifestoRouteImport.update({
+  id: '/manifesto',
+  path: '/manifesto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LedgerRoute = LedgerRouteImport.update({
@@ -83,6 +89,7 @@ export interface FileRoutesByFullPath {
   '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
+  '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
+  '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
   '/ledger': typeof LedgerRoute
+  '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
@@ -125,6 +134,7 @@ export interface FileRouteTypes {
     | '/balances'
     | '/change-log'
     | '/ledger'
+    | '/manifesto'
     | '/privacy'
     | '/terms'
     | '/wallet'
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/balances'
     | '/change-log'
     | '/ledger'
+    | '/manifesto'
     | '/privacy'
     | '/terms'
     | '/wallet'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/balances'
     | '/change-log'
     | '/ledger'
+    | '/manifesto'
     | '/privacy'
     | '/terms'
     | '/wallet'
@@ -165,6 +177,7 @@ export interface RootRouteChildren {
   BalancesRoute: typeof BalancesRoute
   ChangeLogRoute: typeof ChangeLogRoute
   LedgerRoute: typeof LedgerRoute
+  ManifestoRoute: typeof ManifestoRoute
   PrivacyRoute: typeof PrivacyRoute
   TermsRoute: typeof TermsRoute
   WalletRoute: typeof WalletRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manifesto': {
+      id: '/manifesto'
+      path: '/manifesto'
+      fullPath: '/manifesto'
+      preLoaderRoute: typeof ManifestoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ledger': {
@@ -270,6 +290,7 @@ const rootRouteChildren: RootRouteChildren = {
   BalancesRoute: BalancesRoute,
   ChangeLogRoute: ChangeLogRoute,
   LedgerRoute: LedgerRoute,
+  ManifestoRoute: ManifestoRoute,
   PrivacyRoute: PrivacyRoute,
   TermsRoute: TermsRoute,
   WalletRoute: WalletRoute,
