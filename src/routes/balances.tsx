@@ -354,70 +354,114 @@ function BalancesPage() {
               Results — {displayRows.length.toLocaleString()} {showAll ? "rows" : "non-zero rows"}
             </CardTitle>
           </CardHeader>
-          <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead className="sticky top-0 border-b bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                <tr>
-                  <th className="whitespace-nowrap p-2">Address</th>
-                  <th className="whitespace-nowrap p-2 text-right">ETH</th>
-                  <th className="whitespace-nowrap p-2 text-right">ETH stables</th>
-                  <th className="whitespace-nowrap p-2 text-right">BNB</th>
-                  <th className="whitespace-nowrap p-2 text-right">BSC stables</th>
-                  <th className="whitespace-nowrap p-2 text-right">Base ETH</th>
-                  <th className="whitespace-nowrap p-2 text-right">Base stables</th>
-                  <th className="whitespace-nowrap p-2 text-right">$ total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayRows.slice(0, 2000).map((r) => (
-                  <tr key={r.address} className="border-b hover:bg-muted/30">
-                    <td className="p-2 font-mono text-xs">
-                      <a
-                        href={`https://etherscan.io/address/${r.address}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:underline"
-                      >
-                        {r.address.slice(0, 8)}…{r.address.slice(-6)}
-                      </a>
-                    </td>
-                    <td className="p-2 text-right font-mono">{r.eth ? fmtNative(r.eth.native) : "—"}</td>
-                    <td className="p-2 text-right font-mono">
-                      {r.eth ? rowStableUsd(r.eth, "ethereum").toFixed(2) : "—"}
-                    </td>
-                    <td className="p-2 text-right font-mono">{r.bsc ? fmtNative(r.bsc.native) : "—"}</td>
-                    <td className="p-2 text-right font-mono">
-                      {r.bsc ? rowStableUsd(r.bsc, "bsc").toFixed(2) : "—"}
-                    </td>
-                    <td className="p-2 text-right font-mono">{r.base ? fmtNative(r.base.native) : "—"}</td>
-                    <td className="p-2 text-right font-mono">
-                      {r.base ? rowStableUsd(r.base, "base").toFixed(2) : "—"}
-                    </td>
-                    <td className="p-2 text-right font-mono font-semibold">
-                      ${r.totalUsd.toFixed(2)}
-                    </td>
-                  </tr>
-                ))}
-                {displayRows.length === 0 && (
+          <CardContent className="p-0">
+            {/* Mobile: stacked cards (no horizontal scroll) */}
+            <div className="divide-y divide-border sm:hidden">
+              {displayRows.slice(0, 2000).map((r) => (
+                <div key={r.address} className="space-y-2 p-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <a
+                      href={`https://etherscan.io/address/${r.address}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="truncate font-mono hover:underline"
+                    >
+                      {r.address.slice(0, 10)}…{r.address.slice(-8)}
+                    </a>
+                    <span className="shrink-0 font-mono font-semibold">${r.totalUsd.toFixed(2)}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground">
+                    <span>ETH</span><span className="text-right text-foreground">{r.eth ? fmtNative(r.eth.native) : "—"}</span>
+                    <span>ETH stables</span><span className="text-right text-foreground">{r.eth ? rowStableUsd(r.eth, "ethereum").toFixed(2) : "—"}</span>
+                    <span>BNB</span><span className="text-right text-foreground">{r.bsc ? fmtNative(r.bsc.native) : "—"}</span>
+                    <span>BSC stables</span><span className="text-right text-foreground">{r.bsc ? rowStableUsd(r.bsc, "bsc").toFixed(2) : "—"}</span>
+                    <span>Base ETH</span><span className="text-right text-foreground">{r.base ? fmtNative(r.base.native) : "—"}</span>
+                    <span>Base stables</span><span className="text-right text-foreground">{r.base ? rowStableUsd(r.base, "base").toFixed(2) : "—"}</span>
+                  </div>
+                </div>
+              ))}
+              {displayRows.length === 0 && (
+                <div className="p-6 text-center text-sm text-muted-foreground">
+                  {status === "idle"
+                    ? "Click Start scan to begin."
+                    : status === "running"
+                      ? "Scanning… results appear as they arrive."
+                      : "No non-zero balances found."}
+                </div>
+              )}
+              {displayRows.length > 2000 && (
+                <div className="p-3 text-center text-xs text-muted-foreground">
+                  Showing top 2,000 of {displayRows.length.toLocaleString()}. Export CSV for the full set.
+                </div>
+              )}
+            </div>
+
+            {/* Desktop: full table */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[760px] text-sm">
+                <thead className="sticky top-0 border-b bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    <td colSpan={8} className="p-6 text-center text-sm text-muted-foreground">
-                      {status === "idle"
-                        ? "Click Start scan to begin."
-                        : status === "running"
-                          ? "Scanning… results appear as they arrive."
-                          : "No non-zero balances found."}
-                    </td>
+                    <th className="whitespace-nowrap p-2">Address</th>
+                    <th className="whitespace-nowrap p-2 text-right">ETH</th>
+                    <th className="whitespace-nowrap p-2 text-right">ETH stables</th>
+                    <th className="whitespace-nowrap p-2 text-right">BNB</th>
+                    <th className="whitespace-nowrap p-2 text-right">BSC stables</th>
+                    <th className="whitespace-nowrap p-2 text-right">Base ETH</th>
+                    <th className="whitespace-nowrap p-2 text-right">Base stables</th>
+                    <th className="whitespace-nowrap p-2 text-right">$ total</th>
                   </tr>
-                )}
-                {displayRows.length > 2000 && (
-                  <tr>
-                    <td colSpan={8} className="p-3 text-center text-xs text-muted-foreground">
-                      Showing top 2,000 of {displayRows.length.toLocaleString()}. Export CSV for the full set.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {displayRows.slice(0, 2000).map((r) => (
+                    <tr key={r.address} className="border-b hover:bg-muted/30">
+                      <td className="p-2 font-mono text-xs">
+                        <a
+                          href={`https://etherscan.io/address/${r.address}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:underline"
+                        >
+                          {r.address.slice(0, 8)}…{r.address.slice(-6)}
+                        </a>
+                      </td>
+                      <td className="p-2 text-right font-mono">{r.eth ? fmtNative(r.eth.native) : "—"}</td>
+                      <td className="p-2 text-right font-mono">
+                        {r.eth ? rowStableUsd(r.eth, "ethereum").toFixed(2) : "—"}
+                      </td>
+                      <td className="p-2 text-right font-mono">{r.bsc ? fmtNative(r.bsc.native) : "—"}</td>
+                      <td className="p-2 text-right font-mono">
+                        {r.bsc ? rowStableUsd(r.bsc, "bsc").toFixed(2) : "—"}
+                      </td>
+                      <td className="p-2 text-right font-mono">{r.base ? fmtNative(r.base.native) : "—"}</td>
+                      <td className="p-2 text-right font-mono">
+                        {r.base ? rowStableUsd(r.base, "base").toFixed(2) : "—"}
+                      </td>
+                      <td className="p-2 text-right font-mono font-semibold">
+                        ${r.totalUsd.toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
+                  {displayRows.length === 0 && (
+                    <tr>
+                      <td colSpan={8} className="p-6 text-center text-sm text-muted-foreground">
+                        {status === "idle"
+                          ? "Click Start scan to begin."
+                          : status === "running"
+                            ? "Scanning… results appear as they arrive."
+                            : "No non-zero balances found."}
+                      </td>
+                    </tr>
+                  )}
+                  {displayRows.length > 2000 && (
+                    <tr>
+                      <td colSpan={8} className="p-3 text-center text-xs text-muted-foreground">
+                        Showing top 2,000 of {displayRows.length.toLocaleString()}. Export CSV for the full set.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </CardContent>
         </Card>
       </main>
