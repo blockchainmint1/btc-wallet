@@ -116,16 +116,16 @@ function WalletPage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Toaster />
       <header className="border-b border-border">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-2 font-mono text-sm tracking-widest">
-            <span className="inline-block h-2 w-2 bg-primary" />
-            EVM WALLET
-            {isLedger && <span className="ml-2 rounded border border-primary px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">Ledger</span>}
-            {secret.kind === "privkey" && <span className="ml-2 rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono text-sm tracking-widest">
+            <span className="inline-block h-2 w-2 shrink-0 bg-primary" />
+            <span className="truncate">EVM WALLET</span>
+            {isLedger && <span className="rounded border border-primary px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">Ledger</span>}
+            {secret.kind === "privkey" && <span className="rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
           </div>
           <div className="flex items-center gap-2">
             <Select value={selectedChain} onValueChange={(v) => setChain(v as ChainId)}>
-              <SelectTrigger className="w-40 font-mono">
+              <SelectTrigger className="w-full font-mono sm:w-40">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -139,7 +139,7 @@ function WalletPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
           {/* Address list sidebar */}
           <Card className="h-fit p-4">
@@ -192,14 +192,16 @@ function WalletPage() {
             </Card>
 
             <Tabs defaultValue="balances">
-              <TabsList className="font-mono">
-                <TabsTrigger value="balances">Balances</TabsTrigger>
-                <TabsTrigger value="receive">Receive</TabsTrigger>
-                <TabsTrigger value="send">Send</TabsTrigger>
-                <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
-                {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
-                <TabsTrigger value="xpub">xpub</TabsTrigger>
-              </TabsList>
+              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                <TabsList className="font-mono">
+                  <TabsTrigger value="balances">Balances</TabsTrigger>
+                  <TabsTrigger value="receive">Receive</TabsTrigger>
+                  <TabsTrigger value="send">Send</TabsTrigger>
+                  <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
+                  {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
+                  <TabsTrigger value="xpub">xpub</TabsTrigger>
+                </TabsList>
+              </div>
 
               <TabsContent value="balances">
                 <BalancesPanel chainId={selectedChain} address={currentAddress} />
