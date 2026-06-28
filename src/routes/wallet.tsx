@@ -192,14 +192,16 @@ function WalletPage() {
             </Card>
 
             <Tabs defaultValue="balances">
-              <TabsList className="font-mono">
-                <TabsTrigger value="balances">Balances</TabsTrigger>
-                <TabsTrigger value="receive">Receive</TabsTrigger>
-                <TabsTrigger value="send">Send</TabsTrigger>
-                <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
-                {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
-                <TabsTrigger value="xpub">xpub</TabsTrigger>
-              </TabsList>
+              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+                <TabsList className="font-mono">
+                  <TabsTrigger value="balances">Balances</TabsTrigger>
+                  <TabsTrigger value="receive">Receive</TabsTrigger>
+                  <TabsTrigger value="send">Send</TabsTrigger>
+                  <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
+                  {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
+                  <TabsTrigger value="xpub">xpub</TabsTrigger>
+                </TabsList>
+              </div>
 
               <TabsContent value="balances">
                 <BalancesPanel chainId={selectedChain} address={currentAddress} />
