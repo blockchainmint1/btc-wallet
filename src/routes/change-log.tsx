@@ -12,6 +12,15 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.6.3",
+    date: "2026-06-28",
+    changes: [
+      "Mobile: wallet tabs now wrap to two rows instead of scrolling horizontally",
+      "Mobile: balance scanner shows a stacked card list instead of a wide table",
+      "Mobile: Scan & Sweep header stacks the scan-count input and button on small screens",
+    ],
+  },
+  {
     version: "v1.6.2",
     date: "2026-06-28",
     changes: [
@@ -20,6 +29,7 @@ const ENTRIES: ChangelogEntry[] = [
       "Note shown when running inside an embedded preview that blocks camera — use the published site",
     ],
   },
+
   {
     version: "v1.6.0",
     date: "2026-06-06",
