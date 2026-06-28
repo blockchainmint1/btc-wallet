@@ -115,11 +115,10 @@ function WalletPage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Toaster />
-      <header className="border-b border-border">
+      <div className="border-b border-border">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono text-sm tracking-widest">
-            <span className="inline-block h-2 w-2 shrink-0 bg-primary" />
-            <span className="truncate">EVM WALLET</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            <span>Wallet</span>
             {isLedger && <span className="rounded border border-primary px-2 py-0.5 text-[10px] uppercase tracking-widest text-primary">Ledger</span>}
             {secret.kind === "privkey" && <span className="rounded border border-border px-2 py-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">Imported key</span>}
           </div>
@@ -137,7 +136,7 @@ function WalletPage() {
             <Button variant="outline" onClick={doLock} className="font-mono">Lock</Button>
           </div>
         </div>
-      </header>
+      </div>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
