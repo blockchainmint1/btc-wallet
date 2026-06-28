@@ -192,16 +192,15 @@ function WalletPage() {
             </Card>
 
             <Tabs defaultValue="balances">
-              <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-                <TabsList className="font-mono">
-                  <TabsTrigger value="balances">Balances</TabsTrigger>
-                  <TabsTrigger value="receive">Receive</TabsTrigger>
-                  <TabsTrigger value="send">Send</TabsTrigger>
-                  <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
-                  {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
-                  <TabsTrigger value="xpub">xpub</TabsTrigger>
-                </TabsList>
-              </div>
+              <TabsList className="grid h-auto w-full grid-cols-3 gap-1 font-mono sm:inline-flex sm:h-9 sm:w-auto sm:grid-cols-none">
+                <TabsTrigger value="balances">Balances</TabsTrigger>
+                <TabsTrigger value="receive">Receive</TabsTrigger>
+                <TabsTrigger value="send">Send</TabsTrigger>
+                <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
+                {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
+                <TabsTrigger value="xpub">xpub</TabsTrigger>
+              </TabsList>
+
 
               <TabsContent value="balances">
                 <BalancesPanel chainId={selectedChain} address={currentAddress} />
@@ -1264,8 +1263,8 @@ function ScanPanel({
 
   return (
     <Card className="mt-4 p-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Scan addresses on {chain.name}</div>
           <p className="mt-1 text-xs text-muted-foreground">Checks derived addresses 0…{scanCount - 1} for native & known token balances.</p>
         </div>
@@ -1278,7 +1277,7 @@ function ScanPanel({
             onChange={(e) => setScanCount(Math.max(1, Math.min(200, Number(e.target.value) || 1)))}
             className="w-20 font-mono"
           />
-          <Button onClick={scan} disabled={scanning} className="font-mono">
+          <Button onClick={scan} disabled={scanning} className="flex-1 font-mono sm:flex-none">
             {scanning ? `Scanning ${progress}/${addresses.length}…` : "Scan"}
           </Button>
         </div>
