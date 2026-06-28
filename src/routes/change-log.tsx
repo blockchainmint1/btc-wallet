@@ -12,6 +12,15 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.6.2",
+    date: "2026-06-28",
+    changes: [
+      "QR scanner: stable camera lifecycle (no longer torn down on parent re-renders)",
+      "Clear error messages for permission denied, no camera, in-use, and non-HTTPS contexts",
+      "Note shown when running inside an embedded preview that blocks camera — use the published site",
+    ],
+  },
+  {
     version: "v1.6.0",
     date: "2026-06-06",
     changes: [
