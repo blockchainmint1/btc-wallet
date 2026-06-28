@@ -355,17 +355,17 @@ function BalancesPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto p-0">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[760px] text-sm">
               <thead className="sticky top-0 border-b bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
-                  <th className="p-2">Address</th>
-                  <th className="p-2 text-right">ETH</th>
-                  <th className="p-2 text-right">ETH stables</th>
-                  <th className="p-2 text-right">BNB</th>
-                  <th className="p-2 text-right">BSC stables</th>
-                  <th className="p-2 text-right">Base ETH</th>
-                  <th className="p-2 text-right">Base stables</th>
-                  <th className="p-2 text-right">$ total</th>
+                  <th className="whitespace-nowrap p-2">Address</th>
+                  <th className="whitespace-nowrap p-2 text-right">ETH</th>
+                  <th className="whitespace-nowrap p-2 text-right">ETH stables</th>
+                  <th className="whitespace-nowrap p-2 text-right">BNB</th>
+                  <th className="whitespace-nowrap p-2 text-right">BSC stables</th>
+                  <th className="whitespace-nowrap p-2 text-right">Base ETH</th>
+                  <th className="whitespace-nowrap p-2 text-right">Base stables</th>
+                  <th className="whitespace-nowrap p-2 text-right">$ total</th>
                 </tr>
               </thead>
               <tbody>
