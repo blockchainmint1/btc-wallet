@@ -497,7 +497,15 @@ function SendPanel({
         </div>
         <div>
           <Label className="font-mono text-xs uppercase tracking-widest">To</Label>
-          <Input className="mt-2 font-mono" placeholder="0x…" value={to} onChange={(e) => setTo(e.target.value)} />
+          <div className="mt-2 flex gap-2">
+            <Input className="font-mono" placeholder="0x…" value={to} onChange={(e) => setTo(e.target.value)} />
+            <QrScanButton
+              onResult={(addr, amt) => {
+                setTo(addr);
+                if (amt && assetIdx === "native") setAmount(amt);
+              }}
+            />
+          </div>
         </div>
         <div>
           <div className="flex items-center justify-between">
