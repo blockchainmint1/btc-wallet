@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ManifestoRouteImport } from './routes/manifesto'
 import { Route as LedgerRouteImport } from './routes/ledger'
@@ -30,6 +31,11 @@ const WalletRoute = WalletRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/ledger': typeof LedgerRoute
   '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/ledger': typeof LedgerRoute
   '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/ledger': typeof LedgerRoute
   '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/ledger'
     | '/manifesto'
     | '/privacy'
+    | '/sitemap.xml'
     | '/terms'
     | '/wallet'
     | '/onboarding/create'
@@ -150,6 +160,7 @@ export interface FileRouteTypes {
     | '/ledger'
     | '/manifesto'
     | '/privacy'
+    | '/sitemap.xml'
     | '/terms'
     | '/wallet'
     | '/onboarding/create'
@@ -164,6 +175,7 @@ export interface FileRouteTypes {
     | '/ledger'
     | '/manifesto'
     | '/privacy'
+    | '/sitemap.xml'
     | '/terms'
     | '/wallet'
     | '/onboarding/create'
@@ -179,6 +191,7 @@ export interface RootRouteChildren {
   LedgerRoute: typeof LedgerRoute
   ManifestoRoute: typeof ManifestoRoute
   PrivacyRoute: typeof PrivacyRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   WalletRoute: typeof WalletRoute
   OnboardingCreateRoute: typeof OnboardingCreateRoute
@@ -199,6 +212,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -292,6 +312,7 @@ const rootRouteChildren: RootRouteChildren = {
   LedgerRoute: LedgerRoute,
   ManifestoRoute: ManifestoRoute,
   PrivacyRoute: PrivacyRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   WalletRoute: WalletRoute,
   OnboardingCreateRoute: OnboardingCreateRoute,
@@ -300,13 +321,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
