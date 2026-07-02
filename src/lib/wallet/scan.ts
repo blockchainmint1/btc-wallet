@@ -10,9 +10,9 @@ export const MULTICALL3_ABI = [
 
 // Stablecoin subset per chain (drawn from CHAINS[].tokens).
 export const STABLE_SYMBOLS: Record<ChainId, string[]> = {
-  ethereum: ["USDC", "USDT", "DAI"],
+  ethereum: ["USDC", "USDT", "DAI", "PYUSD"],
   bsc: ["USDC", "USDT", "BUSD"],
-  base: ["USDC", "DAI"],
+  base: ["USDC", "DAI", "PYUSD"],
   zerochill: [],
 };
 
