@@ -12,7 +12,7 @@ export const MULTICALL3_ABI = [
 export const STABLE_SYMBOLS: Record<ChainId, string[]> = {
   ethereum: ["USDC", "USDT", "DAI", "PYUSD"],
   bsc: ["USDC", "USDT", "BUSD"],
-  base: ["USDC", "DAI", "PYUSD"],
+  base: ["USDC", "DAI"],
   zerochill: [],
 };
 
