@@ -217,6 +217,14 @@ function WalletPage() {
                   ledgerIndex={isLedger ? effectiveIndex : null}
                 />
               </TabsContent>
+              <TabsContent value="swap">
+                <SwapPanel
+                  chainId={selectedChain}
+                  privateKey={privateKey}
+                  from={currentAddress}
+                  ledgerIndex={isLedger ? effectiveIndex : null}
+                />
+              </TabsContent>
               <TabsContent value="multisend">
                 <MultiSendPanel
                   chainId={selectedChain}
