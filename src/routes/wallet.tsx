@@ -1337,9 +1337,9 @@ function ScanPanel({
 
           {rows.filter((r) => r.tokens.length > 0 || !hideNative).map((row) => (
             <div key={row.index} className="rounded border border-border p-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="font-mono text-xs text-muted-foreground">#{row.index} · {shorten(row.address)}</div>
-                <Button size="sm" variant="ghost" onClick={() => copy(row.address, "Address copied")} className="font-mono text-xs">Copy</Button>
+              <div className="flex items-start justify-between gap-2">
+                <div className="break-all font-mono text-xs text-muted-foreground">#{row.index} · {row.address}</div>
+                <Button size="sm" variant="ghost" onClick={() => copy(row.address, "Address copied")} className="shrink-0 font-mono text-xs">Copy</Button>
               </div>
               <div className="mt-3 space-y-2">
                 {row.native.raw > 0n && !hideNative && (
