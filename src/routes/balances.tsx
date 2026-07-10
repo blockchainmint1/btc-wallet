@@ -364,9 +364,9 @@ function BalancesPage() {
                       href={`https://etherscan.io/address/${r.address}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="truncate font-mono hover:underline"
+                      className="break-all font-mono hover:underline"
                     >
-                      {r.address.slice(0, 10)}…{r.address.slice(-8)}
+                      {r.address}
                     </a>
                     <span className="shrink-0 font-mono font-semibold">${r.totalUsd.toFixed(2)}</span>
                   </div>
@@ -414,14 +414,14 @@ function BalancesPage() {
                 <tbody>
                   {displayRows.slice(0, 2000).map((r) => (
                     <tr key={r.address} className="border-b hover:bg-muted/30">
-                      <td className="p-2 font-mono text-xs">
+                      <td className="max-w-[180px] p-2 font-mono text-xs break-all">
                         <a
                           href={`https://etherscan.io/address/${r.address}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="hover:underline"
                         >
-                          {r.address.slice(0, 8)}…{r.address.slice(-6)}
+                          {r.address}
                         </a>
                       </td>
                       <td className="p-2 text-right font-mono">{r.eth ? fmtNative(r.eth.native) : "—"}</td>
