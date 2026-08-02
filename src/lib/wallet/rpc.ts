@@ -18,11 +18,13 @@ export function getProvider(chainId: ChainId): FallbackProvider {
     const chain = CHAINS[chainId];
     const providers = chain.rpcs.map((url, i) => ({
       // batchMaxCount: 1 disables JSON-RPC batching — several free public
-      // endpoints (drpc.org etc.) reject batches larger than 3.
+      // endpoints reject batches larger than 3.
       provider: new JsonRpcProvider(url, chain.chainId, { staticNetwork: true, batchMaxCount: 1 }),
       priority: i + 1,
-      stallTimeout: 2000,
-      weight: 1,
+      // The first entry is our own Alchemy proxy: give it plenty of time so we
+      // don't spill onto rate-limited public endpoints for slow calls.
+      stallTimeout: i === 0 ? 10000 : 4000,
+      weight: i === 0 ? 2 : 1,
     }));
     p = new FallbackProvider(providers, chain.chainId, { quorum: 1 });
     providerCache.set(chainId, p);
