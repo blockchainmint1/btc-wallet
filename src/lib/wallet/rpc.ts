@@ -17,7 +17,9 @@ export function getProvider(chainId: ChainId): FallbackProvider {
   if (!p) {
     const chain = CHAINS[chainId];
     const providers = chain.rpcs.map((url, i) => ({
-      provider: new JsonRpcProvider(url, chain.chainId, { staticNetwork: true }),
+      // batchMaxCount: 1 disables JSON-RPC batching — several free public
+      // endpoints (drpc.org etc.) reject batches larger than 3.
+      provider: new JsonRpcProvider(url, chain.chainId, { staticNetwork: true, batchMaxCount: 1 }),
       priority: i + 1,
       stallTimeout: 2000,
       weight: 1,
