@@ -67,10 +67,10 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     symbol: "ETH",
     rpc: "https://base-rpc.publicnode.com",
     rpcs: [
-      "https://base-rpc.publicnode.com",
-      "https://base.llamarpc.com",
       "https://mainnet.base.org",
-      "https://rpc.ankr.com/base",
+      "https://base.llamarpc.com",
+      "https://base.drpc.org",
+      "https://1rpc.io/base",
     ],
     explorer: "https://basescan.org",
     tokens: [
