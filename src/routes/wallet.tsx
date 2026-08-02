@@ -1129,7 +1129,7 @@ function ScanPanel({
   const [destination, setDestination] = useState(defaultDestination);
   const [sweepingKey, setSweepingKey] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const [hideNative, setHideNative] = useState(false);
+  const [hideNative, setHideNative] = useState(true);
 
   const addresses = useMemo(() => {
     if (secret.kind === "mnemonic") return deriveAddresses(secret.value, scanCount, 0);
