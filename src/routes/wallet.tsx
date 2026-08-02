@@ -198,6 +198,8 @@ function WalletPage() {
                 <TabsTrigger value="receive">Receive</TabsTrigger>
                 <TabsTrigger value="send">Send</TabsTrigger>
                 <TabsTrigger value="swap">Swap</TabsTrigger>
+                <TabsTrigger value="bridge">Bridge</TabsTrigger>
+
                 <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
                 {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
                 <TabsTrigger value="xpub">xpub</TabsTrigger>
