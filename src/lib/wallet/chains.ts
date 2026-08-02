@@ -25,12 +25,7 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     chainId: 1,
     symbol: "ETH",
     rpc: "/api/public/rpc/eth-mainnet",
-    rpcs: [
-      "/api/public/rpc/eth-mainnet",
-      "https://1rpc.io/eth",
-      "https://cloudflare-eth.com",
-      "https://ethereum-rpc.publicnode.com",
-    ],
+    rpcs: ["/api/public/rpc/eth-mainnet"],
     explorer: "https://etherscan.io",
     tokens: [
       { symbol: "USDC", name: "USD Coin", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
@@ -46,12 +41,7 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     chainId: 56,
     symbol: "BNB",
     rpc: "/api/public/rpc/bnb-mainnet",
-    rpcs: [
-      "/api/public/rpc/bnb-mainnet",
-      "https://1rpc.io/bnb",
-      "https://bsc-dataseed.bnbchain.org",
-      "https://bsc-rpc.publicnode.com",
-    ],
+    rpcs: ["/api/public/rpc/bnb-mainnet"],
     explorer: "https://bscscan.com",
     tokens: [
       { symbol: "USDC", name: "USD Coin", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", decimals: 18 },
@@ -66,11 +56,7 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     chainId: 8453,
     symbol: "ETH",
     rpc: "/api/public/rpc/base-mainnet",
-    rpcs: [
-      "/api/public/rpc/base-mainnet",
-      "https://mainnet.base.org",
-      "https://1rpc.io/base",
-    ],
+    rpcs: ["/api/public/rpc/base-mainnet"],
     explorer: "https://basescan.org",
     tokens: [
       { symbol: "USDC", name: "USD Coin", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 },
