@@ -202,7 +202,13 @@ function WalletPage() {
                 <TabsTrigger value="swap">Swap</TabsTrigger>
                 <TabsTrigger value="bridge">Bridge</TabsTrigger>
 
-                <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
+                <TabsTrigger
+                  value="multisend"
+                  disabled={selectedChain !== "ethereum"}
+                  title={selectedChain !== "ethereum" ? "Multi-Send is Ethereum-only" : undefined}
+                >
+                  Multi-Send
+                </TabsTrigger>
                 {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
                 <TabsTrigger value="xpub">xpub</TabsTrigger>
               </TabsList>
@@ -611,6 +617,7 @@ function MultiSendPanel({
   const chain = CHAINS[chainId];
   const disperseAddr = getDisperseAddress(chainId);
   const isLedger = ledgerIndex !== null;
+  const multiSendAllowed = chainId === "ethereum";
 
   const [assetIdx, setAssetIdx] = useState<string>("native");
   const [customAddr, setCustomAddr] = useState("");
@@ -855,6 +862,20 @@ function MultiSendPanel({
     : assetIdx === "custom"
       ? balances.custom
       : balances[assetIdx];
+
+  if (!multiSendAllowed) {
+    return (
+      <Card className="mt-4 p-6">
+        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          Multi-Send unavailable
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Multi-Send is only supported on Ethereum. Switch the network selector to Ethereum to
+          batch-send to many recipients. {chain.name} is not enabled for this feature.
+        </p>
+      </Card>
+    );
+  }
 
   return (
     <Card className="mt-4 p-6">
