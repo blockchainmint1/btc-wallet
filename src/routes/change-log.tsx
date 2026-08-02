@@ -12,6 +12,17 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.7.0",
+    date: "2026-08-02",
+    changes: [
+      "New Bridge tab — move assets across Ethereum, Base, and BNB Smart Chain",
+      "Cross-chain routes and quotes via the LI.FI aggregator, with best-route selection",
+      "Automatic ERC-20 approval, custom recipient address, and estimated arrival time",
+      "Live transfer tracking: in-transit status plus source and destination explorer links",
+      "Ledger supported end-to-end for bridge approvals and transfers",
+    ],
+  },
+  {
     version: "v1.6.3",
     date: "2026-06-28",
     changes: [
