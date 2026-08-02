@@ -83,3 +83,87 @@ export const getSwapQuote = createServerFn({ method: "POST" })
     }
     return (await res.json()) as SwapQuote;
   });
+
+/* ------------------------------------------------------------------ */
+/* Cross-chain bridging (LI.FI)                                        */
+/* ------------------------------------------------------------------ */
+
+const bridgeInput = z.object({
+  fromChain: z.enum(["ethereum", "base", "bsc"]),
+  toChain: z.enum(["ethereum", "base", "bsc"]),
+  fromToken: z.string().min(1),
+  toToken: z.string().min(1),
+  fromAmount: z.string().regex(/^\d+$/, "fromAmount must be raw integer units"),
+  fromAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+  toAddress: z.string().regex(/^0x[0-9a-fA-F]{40}$/),
+  slippage: z.number().min(0).max(0.5).optional(),
+});
+
+export type BridgeQuote = SwapQuote & {
+  estimate: SwapQuote["estimate"] & { executionDuration: number };
+};
+
+export const getBridgeQuote = createServerFn({ method: "POST" })
+  .inputValidator((raw: unknown) => bridgeInput.parse(raw))
+  .handler(async ({ data }): Promise<BridgeQuote> => {
+    const params = new URLSearchParams({
+      fromChain: String(CHAIN_IDS[data.fromChain]),
+      toChain: String(CHAIN_IDS[data.toChain]),
+      fromToken: data.fromToken,
+      toToken: data.toToken,
+      fromAmount: data.fromAmount,
+      fromAddress: data.fromAddress,
+      toAddress: data.toAddress,
+      slippage: String(data.slippage ?? 0.005),
+      order: "RECOMMENDED",
+    });
+    const integrator = process.env.LIFI_INTEGRATOR;
+    if (integrator) params.set("integrator", integrator);
+    const headers: Record<string, string> = { accept: "application/json" };
+    const apiKey = process.env.LIFI_API_KEY;
+    if (apiKey) headers["x-lifi-api-key"] = apiKey;
+
+    const res = await fetch(`https://li.quest/v1/quote?${params}`, { headers });
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      let msg = `Bridge route unavailable (${res.status})`;
+      try {
+        const j = JSON.parse(text) as { message?: string };
+        if (j.message) msg = j.message;
+      } catch { /* ignore */ }
+      throw new Error(msg);
+    }
+    return (await res.json()) as BridgeQuote;
+  });
+
+const statusInput = z.object({
+  txHash: z.string().min(4),
+  fromChain: z.enum(["ethereum", "base", "bsc"]),
+  toChain: z.enum(["ethereum", "base", "bsc"]),
+  bridge: z.string().optional(),
+});
+
+export type BridgeStatus = {
+  status: "NOT_FOUND" | "INVALID" | "PENDING" | "DONE" | "FAILED";
+  substatus?: string;
+  substatusMessage?: string;
+  receiving?: { txHash?: string; txLink?: string; amount?: string };
+  sending?: { txHash?: string; txLink?: string };
+};
+
+export const getBridgeStatus = createServerFn({ method: "POST" })
+  .inputValidator((raw: unknown) => statusInput.parse(raw))
+  .handler(async ({ data }): Promise<BridgeStatus> => {
+    const params = new URLSearchParams({
+      txHash: data.txHash,
+      fromChain: String(CHAIN_IDS[data.fromChain]),
+      toChain: String(CHAIN_IDS[data.toChain]),
+    });
+    if (data.bridge) params.set("bridge", data.bridge);
+    const headers: Record<string, string> = { accept: "application/json" };
+    const apiKey = process.env.LIFI_API_KEY;
+    if (apiKey) headers["x-lifi-api-key"] = apiKey;
+    const res = await fetch(`https://li.quest/v1/status?${params}`, { headers });
+    if (!res.ok) return { status: "PENDING" };
+    return (await res.json()) as BridgeStatus;
+  });
