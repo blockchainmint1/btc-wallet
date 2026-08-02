@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Contract, Wallet as EthWallet, formatUnits, parseUnits } from "ethers";
 import { ArrowDown, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { showTxSuccess } from "@/components/wallet/tx-success-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -181,7 +182,7 @@ export function SwapPanel({
           data: quote.transactionRequest.data,
         });
         toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
-        window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+        showTxSuccess({ hash: tx.hash, chainId, title: "Swap broadcast" });
       } else {
         if (!privateKey) throw new Error("No signing key available");
         const wallet = new EthWallet(privateKey, provider);
@@ -204,7 +205,7 @@ export function SwapPanel({
           value,
         });
         toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
-        window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+        showTxSuccess({ hash: tx.hash, chainId, title: "Swap broadcast" });
       }
 
       setAmount("");

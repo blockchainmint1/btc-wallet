@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { QrCode, Check, ExternalLink } from "lucide-react";
 
 import { toast } from "sonner";
+import { showTxSuccess } from "@/components/wallet/tx-success-dialog";
 import { Toaster } from "@/components/ui/sonner";
 
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
@@ -458,7 +459,7 @@ function SendPanel({
           : await sendToken({ chainId, privateKey, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
       }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
-      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      showTxSuccess({ hash: tx.hash, chainId });
       setTo("");
       setAmount("");
     } catch (e) {
@@ -722,7 +723,7 @@ function MultiSendPanel({
         });
       }
       toast.success("Approve broadcast: " + tx.hash.slice(0, 12) + "…");
-      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      showTxSuccess({ hash: tx.hash, chainId });
       // Poll allowance to flip Send button on.
       setStatus("Waiting for allowance to update…");
       for (let i = 0; i < 15; i++) {
@@ -791,7 +792,7 @@ function MultiSendPanel({
         }
       }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
-      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      showTxSuccess({ hash: tx.hash, chainId });
       void refreshBalances();
       setLastTx({
         hash: tx.hash,
@@ -1208,7 +1209,7 @@ function ScanPanel({
       const tx = await executeSweep(row, asset);
       if (!tx) return;
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
-      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      showTxSuccess({ hash: tx.hash, chainId });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -1494,7 +1495,7 @@ function FundGasPanel({
         throw new Error("Imported single-key wallets cannot use bulk funding");
       }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
-      window.open(`${chain.explorer}/tx/${tx.hash}`, "_blank");
+      showTxSuccess({ hash: tx.hash, chainId });
       refreshSourceBalance();
 
     } catch (e) {
