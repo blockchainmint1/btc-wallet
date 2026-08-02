@@ -11,22 +11,33 @@ const ERC20_ABI = [
   "function transfer(address to, uint256 value) returns (bool)",
 ];
 
-const providerCache = new Map<ChainId, FallbackProvider>();
-export function getProvider(chainId: ChainId): FallbackProvider {
+type AnyProvider = FallbackProvider | JsonRpcProvider;
+const providerCache = new Map<ChainId, AnyProvider>();
+
+function makeJsonRpc(url: string, chainId: number) {
+  // batchMaxCount: 1 disables JSON-RPC batching — several endpoints reject
+  // batches larger than 3.
+  return new JsonRpcProvider(url, chainId, { staticNetwork: true, batchMaxCount: 1 });
+}
+
+export function getProvider(chainId: ChainId): AnyProvider {
   let p = providerCache.get(chainId);
   if (!p) {
     const chain = CHAINS[chainId];
-    const providers = chain.rpcs.map((url, i) => ({
-      // batchMaxCount: 1 disables JSON-RPC batching — several free public
-      // endpoints reject batches larger than 3.
-      provider: new JsonRpcProvider(url, chain.chainId, { staticNetwork: true, batchMaxCount: 1 }),
-      priority: i + 1,
-      // The first entry is our own Alchemy proxy: give it plenty of time so we
-      // don't spill onto rate-limited public endpoints for slow calls.
-      stallTimeout: i === 0 ? 10000 : 4000,
-      weight: i === 0 ? 2 : 1,
-    }));
-    p = new FallbackProvider(providers, chain.chainId, { quorum: 1 });
+    const urls = chain.rpcs?.length ? chain.rpcs : [chain.rpc];
+    if (urls.length === 1) {
+      // Single endpoint: talk to it directly. FallbackProvider with one runner
+      // throws "no runners?!" as soon as that runner stalls or errors once.
+      p = makeJsonRpc(urls[0], chain.chainId);
+    } else {
+      const providers = urls.map((url, i) => ({
+        provider: makeJsonRpc(url, chain.chainId),
+        priority: i + 1,
+        stallTimeout: i === 0 ? 10000 : 4000,
+        weight: i === 0 ? 2 : 1,
+      }));
+      p = new FallbackProvider(providers, chain.chainId, { quorum: 1 });
+    }
     providerCache.set(chainId, p);
   }
   return p;
