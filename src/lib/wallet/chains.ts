@@ -24,12 +24,12 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Ethereum",
     chainId: 1,
     symbol: "ETH",
-    rpc: "https://ethereum-rpc.publicnode.com",
+    rpc: "https://eth.drpc.org",
     rpcs: [
-      "https://ethereum-rpc.publicnode.com",
       "https://eth.drpc.org",
-      "https://cloudflare-eth.com",
       "https://1rpc.io/eth",
+      "https://cloudflare-eth.com",
+      "https://ethereum-rpc.publicnode.com",
     ],
     explorer: "https://etherscan.io",
     tokens: [
