@@ -113,6 +113,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { TxSuccessDialog } from "@/components/wallet/tx-success-dialog";
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
@@ -122,6 +123,7 @@ function RootComponent() {
       <SiteHeader />
       <Outlet />
       <SiteFooter />
+      <TxSuccessDialog />
     </QueryClientProvider>
   );
 }
