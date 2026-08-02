@@ -617,6 +617,7 @@ function MultiSendPanel({
   const chain = CHAINS[chainId];
   const disperseAddr = getDisperseAddress(chainId);
   const isLedger = ledgerIndex !== null;
+  const multiSendAllowed = chainId === "ethereum";
 
   const [assetIdx, setAssetIdx] = useState<string>("native");
   const [customAddr, setCustomAddr] = useState("");
