@@ -863,6 +863,20 @@ function MultiSendPanel({
       ? balances.custom
       : balances[assetIdx];
 
+  if (!multiSendAllowed) {
+    return (
+      <Card className="mt-4 p-6">
+        <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+          Multi-Send unavailable
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Multi-Send is only supported on Ethereum. Switch the network selector to Ethereum to
+          batch-send to many recipients. {chain.name} is not enabled for this feature.
+        </p>
+      </Card>
+    );
+  }
+
   return (
     <Card className="mt-4 p-6">
       {lastTx && (
