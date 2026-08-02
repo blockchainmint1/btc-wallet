@@ -24,8 +24,9 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Ethereum",
     chainId: 1,
     symbol: "ETH",
-    rpc: "https://eth.drpc.org",
+    rpc: "/api/public/rpc/eth-mainnet",
     rpcs: [
+      "/api/public/rpc/eth-mainnet",
       "https://eth.drpc.org",
       "https://1rpc.io/eth",
       "https://cloudflare-eth.com",
@@ -45,8 +46,9 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "BNB Smart Chain",
     chainId: 56,
     symbol: "BNB",
-    rpc: "https://bsc.drpc.org",
+    rpc: "/api/public/rpc/bnb-mainnet",
     rpcs: [
+      "/api/public/rpc/bnb-mainnet",
       "https://bsc.drpc.org",
       "https://1rpc.io/bnb",
       "https://bsc-dataseed.bnbchain.org",
@@ -65,8 +67,9 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Base",
     chainId: 8453,
     symbol: "ETH",
-    rpc: "https://mainnet.base.org",
+    rpc: "/api/public/rpc/base-mainnet",
     rpcs: [
+      "/api/public/rpc/base-mainnet",
       "https://mainnet.base.org",
       "https://base.drpc.org",
       "https://1rpc.io/base",

@@ -12,6 +12,16 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.7.1",
+    date: "2026-08-02",
+    changes: [
+      "Ethereum, Base, and BNB Smart Chain now use a dedicated Alchemy RPC through a same-origin proxy",
+      "Public endpoints kept as automatic fallbacks — no more free-tier batch limits or CORS failures",
+      "JSON-RPC batching disabled to stay compatible with rate-limited public nodes",
+      "\"Hide native balances\" now checked by default in Scan & Sweep",
+    ],
+  },
+  {
     version: "v1.7.0",
     date: "2026-08-02",
     changes: [
