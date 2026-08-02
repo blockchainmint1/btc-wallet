@@ -14,10 +14,16 @@ const ERC20_ABI = [
 type AnyProvider = FallbackProvider | JsonRpcProvider;
 const providerCache = new Map<ChainId, AnyProvider>();
 
+function absolute(url: string) {
+  if (!url.startsWith("/")) return url;
+  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:8080";
+  return origin + url;
+}
+
 function makeJsonRpc(url: string, chainId: number) {
   // batchMaxCount: 1 disables JSON-RPC batching — several endpoints reject
-  // batches larger than 3.
-  return new JsonRpcProvider(url, chainId, { staticNetwork: true, batchMaxCount: 1 });
+  // batches larger than 3. ethers needs an absolute URL for same-origin proxies.
+  return new JsonRpcProvider(absolute(url), chainId, { staticNetwork: true, batchMaxCount: 1 });
 }
 
 export function getProvider(chainId: ChainId): AnyProvider {
