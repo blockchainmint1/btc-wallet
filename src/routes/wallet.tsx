@@ -202,7 +202,13 @@ function WalletPage() {
                 <TabsTrigger value="swap">Swap</TabsTrigger>
                 <TabsTrigger value="bridge">Bridge</TabsTrigger>
 
-                <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
+                <TabsTrigger
+                  value="multisend"
+                  disabled={selectedChain !== "ethereum"}
+                  title={selectedChain !== "ethereum" ? "Multi-Send is Ethereum-only" : undefined}
+                >
+                  Multi-Send
+                </TabsTrigger>
                 {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
                 <TabsTrigger value="xpub">xpub</TabsTrigger>
               </TabsList>
