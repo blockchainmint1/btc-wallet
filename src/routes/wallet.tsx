@@ -53,6 +53,8 @@ import { formatEther, isAddress, parseUnits } from "ethers";
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
 import { QrScanButton } from "@/components/qr-scan-button";
 import { SwapPanel } from "@/components/wallet/swap-panel";
+import { BridgePanel } from "@/components/wallet/bridge-panel";
+
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [{ title: "Wallet — EVM Wallet" }] }),
@@ -198,6 +200,8 @@ function WalletPage() {
                 <TabsTrigger value="receive">Receive</TabsTrigger>
                 <TabsTrigger value="send">Send</TabsTrigger>
                 <TabsTrigger value="swap">Swap</TabsTrigger>
+                <TabsTrigger value="bridge">Bridge</TabsTrigger>
+
                 <TabsTrigger value="multisend">Multi-Send</TabsTrigger>
                 {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
                 <TabsTrigger value="xpub">xpub</TabsTrigger>
@@ -226,6 +230,15 @@ function WalletPage() {
                   ledgerIndex={isLedger ? effectiveIndex : null}
                 />
               </TabsContent>
+              <TabsContent value="bridge">
+                <BridgePanel
+                  chainId={selectedChain}
+                  privateKey={privateKey}
+                  from={currentAddress}
+                  ledgerIndex={isLedger ? effectiveIndex : null}
+                />
+              </TabsContent>
+
               <TabsContent value="multisend">
                 <MultiSendPanel
                   chainId={selectedChain}
