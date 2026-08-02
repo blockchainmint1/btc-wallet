@@ -228,6 +228,15 @@ function WalletPage() {
                   ledgerIndex={isLedger ? effectiveIndex : null}
                 />
               </TabsContent>
+              <TabsContent value="bridge">
+                <BridgePanel
+                  chainId={selectedChain}
+                  privateKey={privateKey}
+                  from={currentAddress}
+                  ledgerIndex={isLedger ? effectiveIndex : null}
+                />
+              </TabsContent>
+
               <TabsContent value="multisend">
                 <MultiSendPanel
                   chainId={selectedChain}
