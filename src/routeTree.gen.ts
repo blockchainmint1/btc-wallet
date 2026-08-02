@@ -22,6 +22,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingImportRouteImport } from './routes/onboarding.import'
 import { Route as OnboardingCreateRouteImport } from './routes/onboarding.create'
 import { Route as ApiPublicZerochillRpcRouteImport } from './routes/api/public/zerochill-rpc'
+import { Route as ApiPublicRpcNetworkRouteImport } from './routes/api/public/rpc/$network'
 
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
@@ -88,6 +89,11 @@ const ApiPublicZerochillRpcRoute = ApiPublicZerochillRpcRouteImport.update({
   path: '/public/zerochill-rpc',
   getParentRoute: () => ApiRoute,
 } as any)
+const ApiPublicRpcNetworkRoute = ApiPublicRpcNetworkRouteImport.update({
+  id: '/public/rpc/$network',
+  path: '/public/rpc/$network',
+  getParentRoute: () => ApiRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
   '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
+  '/api/public/rpc/$network': typeof ApiPublicRpcNetworkRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
   '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
+  '/api/public/rpc/$network': typeof ApiPublicRpcNetworkRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
   '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
+  '/api/public/rpc/$network': typeof ApiPublicRpcNetworkRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/onboarding/create'
     | '/onboarding/import'
     | '/api/public/zerochill-rpc'
+    | '/api/public/rpc/$network'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/onboarding/create'
     | '/onboarding/import'
     | '/api/public/zerochill-rpc'
+    | '/api/public/rpc/$network'
   id:
     | '__root__'
     | '/'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/onboarding/create'
     | '/onboarding/import'
     | '/api/public/zerochill-rpc'
+    | '/api/public/rpc/$network'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -291,15 +303,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicZerochillRpcRouteImport
       parentRoute: typeof ApiRoute
     }
+    '/api/public/rpc/$network': {
+      id: '/api/public/rpc/$network'
+      path: '/public/rpc/$network'
+      fullPath: '/api/public/rpc/$network'
+      preLoaderRoute: typeof ApiPublicRpcNetworkRouteImport
+      parentRoute: typeof ApiRoute
+    }
   }
 }
 
 interface ApiRouteChildren {
   ApiPublicZerochillRpcRoute: typeof ApiPublicZerochillRpcRoute
+  ApiPublicRpcNetworkRoute: typeof ApiPublicRpcNetworkRoute
 }
 
 const ApiRouteChildren: ApiRouteChildren = {
   ApiPublicZerochillRpcRoute: ApiPublicZerochillRpcRoute,
+  ApiPublicRpcNetworkRoute: ApiPublicRpcNetworkRoute,
 }
 
 const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
@@ -321,3 +342,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

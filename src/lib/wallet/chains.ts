@@ -24,8 +24,9 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Ethereum",
     chainId: 1,
     symbol: "ETH",
-    rpc: "https://eth.drpc.org",
+    rpc: "/api/public/rpc/eth-mainnet",
     rpcs: [
+      "/api/public/rpc/eth-mainnet",
       "https://eth.drpc.org",
       "https://1rpc.io/eth",
       "https://cloudflare-eth.com",
