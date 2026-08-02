@@ -29,7 +29,7 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
       "https://ethereum-rpc.publicnode.com",
       "https://eth.llamarpc.com",
       "https://cloudflare-eth.com",
-      "https://rpc.ankr.com/eth",
+      "https://eth.drpc.org",
     ],
     explorer: "https://etherscan.io",
     tokens: [
@@ -50,7 +50,7 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
       "https://bsc-rpc.publicnode.com",
       "https://binance.llamarpc.com",
       "https://bsc-dataseed.binance.org",
-      "https://rpc.ankr.com/bsc",
+      "https://bsc.drpc.org",
     ],
     explorer: "https://bscscan.com",
     tokens: [
@@ -65,12 +65,12 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
     name: "Base",
     chainId: 8453,
     symbol: "ETH",
-    rpc: "https://base-rpc.publicnode.com",
+    rpc: "https://mainnet.base.org",
     rpcs: [
-      "https://base-rpc.publicnode.com",
-      "https://base.llamarpc.com",
       "https://mainnet.base.org",
-      "https://rpc.ankr.com/base",
+      "https://base.llamarpc.com",
+      "https://base.drpc.org",
+      "https://1rpc.io/base",
     ],
     explorer: "https://basescan.org",
     tokens: [
