@@ -53,6 +53,8 @@ import { formatEther, isAddress, parseUnits } from "ethers";
 import { useWalletStore, type Secret } from "@/lib/wallet/store";
 import { QrScanButton } from "@/components/qr-scan-button";
 import { SwapPanel } from "@/components/wallet/swap-panel";
+import { BridgePanel } from "@/components/wallet/bridge-panel";
+
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({ meta: [{ title: "Wallet — EVM Wallet" }] }),
