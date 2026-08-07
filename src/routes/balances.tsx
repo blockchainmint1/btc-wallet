@@ -409,7 +409,7 @@ function BalancesPage() {
 
             {/* Desktop: full table */}
             <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full min-w-[760px] text-sm">
+              <table className="w-full min-w-[980px] text-sm">
                 <thead className="sticky top-0 border-b bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th className="whitespace-nowrap p-2">Address</th>
