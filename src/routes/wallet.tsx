@@ -17,6 +17,7 @@ import { showTxSuccess } from "@/components/wallet/tx-success-dialog";
 import { Toaster } from "@/components/ui/sonner";
 
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
+import { useCustomTokens } from "@/lib/wallet/custom-tokens";
 import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/wallet/hd";
 import {
   connectLedger,
@@ -447,12 +448,12 @@ function SendPanel({
     try {
       const [n, ...tb] = await Promise.all([
         getNativeBalance(chainId, from).catch(() => ({ raw: 0n, formatted: "0" })),
-        ...chain.tokens.map((t) =>
+        ...tokenList.map((t) =>
           getTokenBalance(chainId, t, from).catch(() => ({ raw: 0n, formatted: "0" })),
         ),
       ]);
       const next: Record<string, string> = { native: n.formatted };
-      chain.tokens.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
+      tokenList.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
       setBalances(next);
     } finally {
       setLoadingBalances(false);
@@ -495,7 +496,7 @@ function SendPanel({
     e.preventDefault();
     if (!/^0x[a-fA-F0-9]{40}$/.test(to.trim())) return toast.error("Invalid recipient");
     if (!amount || Number(amount) <= 0) return toast.error("Enter an amount");
-    if (!confirm(`Send ${amount} ${assetIdx === "native" ? chain.symbol : chain.tokens[Number(assetIdx)].symbol} from ${from} to ${to} on ${chain.name}?`)) return;
+    if (!confirm(`Send ${amount} ${assetIdx === "native" ? chain.symbol : tokenList[Number(assetIdx)].symbol} from ${from} to ${to} on ${chain.name}?`)) return;
     setBusy(true);
     setStatus("");
     try {
@@ -506,12 +507,12 @@ function SendPanel({
         setStatus("Awaiting confirmation on device…");
         tx = assetIdx === "native"
           ? await ledgerSendNative({ eth, index: ledgerIndex!, chainId, to: to.trim(), amount })
-          : await ledgerSendToken({ eth, index: ledgerIndex!, chainId, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+          : await ledgerSendToken({ eth, index: ledgerIndex!, chainId, token: tokenList[Number(assetIdx)], to: to.trim(), amount });
       } else {
         if (!privateKey) throw new Error("No signing key available");
         tx = assetIdx === "native"
           ? await sendNative({ chainId, privateKey, to: to.trim(), amount })
-          : await sendToken({ chainId, privateKey, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+          : await sendToken({ chainId, privateKey, token: tokenList[Number(assetIdx)], to: to.trim(), amount });
       }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       showTxSuccess({ hash: tx.hash, chainId });
@@ -550,7 +551,7 @@ function SendPanel({
                   <span className="font-mono text-xs text-muted-foreground">{balances.native ?? "…"}</span>
                 </span>
               </SelectItem>
-              {chain.tokens.map((t, i) => (
+              {tokenList.map((t, i) => (
                 <SelectItem key={t.address} value={String(i)}>
                   <span className="flex w-full items-center justify-between gap-4">
                     <span>{t.symbol} — {t.name}</span>
@@ -577,7 +578,7 @@ function SendPanel({
           <div className="flex items-center justify-between">
             <Label className="font-mono text-xs uppercase tracking-widest">Amount</Label>
             <span className="font-mono text-[10px] text-muted-foreground">
-              Balance: {balances[assetIdx] ?? "…"} {assetIdx === "native" ? chain.symbol : chain.tokens[Number(assetIdx)]?.symbol}
+              Balance: {balances[assetIdx] ?? "…"} {assetIdx === "native" ? chain.symbol : tokenList[Number(assetIdx)]?.symbol}
             </span>
           </div>
           <div className="mt-2 flex gap-2">
@@ -677,8 +678,8 @@ function MultiSendPanel({
   const selectedToken: TokenInfo | null = useMemo(() => {
     if (isNative) return null;
     if (assetIdx === "custom") return customTok;
-    return chain.tokens[Number(assetIdx)] ?? null;
-  }, [assetIdx, customTok, chain.tokens, isNative]);
+    return tokenList[Number(assetIdx)] ?? null;
+  }, [assetIdx, customTok, tokenList, isNative]);
 
   const decimals = isNative ? 18 : selectedToken?.decimals ?? 18;
   const symbol = isNative ? chain.symbol : selectedToken?.symbol ?? "?";
@@ -700,12 +701,12 @@ function MultiSendPanel({
     try {
       const [n, ...tb] = await Promise.all([
         getNativeBalance(chainId, from).catch(() => ({ raw: 0n, formatted: "0" })),
-        ...chain.tokens.map((t) =>
+        ...tokenList.map((t) =>
           getTokenBalance(chainId, t, from).catch(() => ({ raw: 0n, formatted: "0" })),
         ),
       ]);
       const next: Record<string, string> = { native: n.formatted };
-      chain.tokens.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
+      tokenList.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
       if (customTok) {
         try {
           const b = await getTokenBalance(chainId, customTok, from);
@@ -977,7 +978,7 @@ function MultiSendPanel({
                   <span className="font-mono text-xs text-muted-foreground">{balances.native ?? "…"}</span>
                 </span>
               </SelectItem>
-              {chain.tokens.map((t, i) => (
+              {tokenList.map((t, i) => (
                 <SelectItem key={t.address} value={String(i)}>
                   <span className="flex w-full items-center justify-between gap-4">
                     <span>{t.symbol} — {t.name}</span>
@@ -1188,11 +1189,11 @@ function ScanPanel({
           try {
             const [n, ...tb] = await Promise.all([
               getNativeBalance(chainId, a.address),
-              ...chain.tokens.map((t) =>
+              ...tokenList.map((t) =>
                 getTokenBalance(chainId, t, a.address).catch(() => ({ raw: 0n, formatted: "0" })),
               ),
             ]);
-            const tokens = chain.tokens
+            const tokens = tokenList
               .map((t, k) => ({ token: t, raw: tb[k].raw, formatted: tb[k].formatted }))
               .filter((x) => x.raw > 0n);
             if (n.raw > 0n || tokens.length > 0) {
