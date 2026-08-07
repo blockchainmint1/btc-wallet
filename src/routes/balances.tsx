@@ -419,6 +419,8 @@ function BalancesPage() {
                     <th className="whitespace-nowrap p-2 text-right">BSC stables</th>
                     <th className="whitespace-nowrap p-2 text-right">Base ETH</th>
                     <th className="whitespace-nowrap p-2 text-right">Base stables</th>
+                    <th className="whitespace-nowrap p-2 text-right">POL</th>
+                    <th className="whitespace-nowrap p-2 text-right">Polygon stables</th>
                     <th className="whitespace-nowrap p-2 text-right">$ total</th>
                   </tr>
                 </thead>
