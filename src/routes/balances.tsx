@@ -219,6 +219,8 @@ function BalancesPage() {
       ...getStables("bsc").map((t) => `bsc_${t.symbol}`),
       "base_native",
       ...getStables("base").map((t) => `base_${t.symbol}`),
+      "polygon_native",
+      ...getStables("polygon").map((t) => `polygon_${t.symbol}`),
       "stable_usd_total",
     ];
     const lines = [headers.join(",")];
