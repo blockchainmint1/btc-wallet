@@ -16,6 +16,12 @@ const LEGACY_FLOOR_WEI: Partial<Record<ChainId, bigint>> = {
   polygon: 30_000_000_000n,
 };
 
+/** Minimum priority fee (wei) per chain for EIP-1559 txs. */
+const MIN_PRIORITY_WEI: Partial<Record<ChainId, bigint>> = {
+  polygon: 30_000_000_000n,
+};
+
+
 export type FeeFields =
   | { type: 2; maxFeePerGas?: bigint; maxPriorityFeePerGas?: bigint }
   | { type: 0; gasPrice: bigint };
