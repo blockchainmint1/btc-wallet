@@ -14,10 +14,10 @@ import { z } from "zod";
 export const NATIVE_TOKEN_ADDRESS =
   "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE" as const;
 
-const CHAIN_IDS: Record<string, number> = { ethereum: 1, base: 8453, bsc: 56 };
+const CHAIN_IDS: Record<string, number> = { ethereum: 1, base: 8453, bsc: 56, polygon: 137 };
 
 const quoteInput = z.object({
-  chain: z.enum(["ethereum", "base", "bsc"]),
+  chain: z.enum(["ethereum", "base", "bsc", "polygon"]),
   fromToken: z.string().min(1),
   toToken: z.string().min(1),
   fromAmount: z.string().regex(/^\d+$/, "fromAmount must be raw integer units"),
@@ -89,8 +89,8 @@ export const getSwapQuote = createServerFn({ method: "POST" })
 /* ------------------------------------------------------------------ */
 
 const bridgeInput = z.object({
-  fromChain: z.enum(["ethereum", "base", "bsc"]),
-  toChain: z.enum(["ethereum", "base", "bsc"]),
+  fromChain: z.enum(["ethereum", "base", "bsc", "polygon"]),
+  toChain: z.enum(["ethereum", "base", "bsc", "polygon"]),
   fromToken: z.string().min(1),
   toToken: z.string().min(1),
   fromAmount: z.string().regex(/^\d+$/, "fromAmount must be raw integer units"),
@@ -138,8 +138,8 @@ export const getBridgeQuote = createServerFn({ method: "POST" })
 
 const statusInput = z.object({
   txHash: z.string().min(4),
-  fromChain: z.enum(["ethereum", "base", "bsc"]),
-  toChain: z.enum(["ethereum", "base", "bsc"]),
+  fromChain: z.enum(["ethereum", "base", "bsc", "polygon"]),
+  toChain: z.enum(["ethereum", "base", "bsc", "polygon"]),
   bridge: z.string().optional(),
 });
 

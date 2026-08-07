@@ -12,6 +12,8 @@ export const LEGACY_CHAINS: ReadonlySet<ChainId> = new Set<ChainId>(["bsc"]);
 const LEGACY_FLOOR_WEI: Partial<Record<ChainId, bigint>> = {
   // 1 gwei — well above BSC's 0.05 gwei private-tx-service minimum.
   bsc: 1_000_000_000n,
+  // Polygon PoS enforces a ~25 gwei minimum priority fee.
+  polygon: 30_000_000_000n,
 };
 
 export type FeeFields =

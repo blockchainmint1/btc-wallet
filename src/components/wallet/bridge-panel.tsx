@@ -18,8 +18,8 @@ import {
 } from "@/lib/wallet/swap.functions";
 import { connectLedger, ledgerSendRaw } from "@/lib/wallet/ledger";
 
-type BridgeChain = "ethereum" | "base" | "bsc";
-const BRIDGE_CHAINS: BridgeChain[] = ["ethereum", "base", "bsc"];
+type BridgeChain = "ethereum" | "base" | "bsc" | "polygon";
+const BRIDGE_CHAINS: BridgeChain[] = ["ethereum", "base", "bsc", "polygon"];
 
 type Asset = { kind: "native" } | { kind: "erc20"; token: TokenInfo };
 

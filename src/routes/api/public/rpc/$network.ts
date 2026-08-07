@@ -5,6 +5,7 @@ const ALCHEMY_NETWORKS: Record<string, string> = {
   "eth-mainnet": "https://eth-mainnet.g.alchemy.com/v2/",
   "base-mainnet": "https://base-mainnet.g.alchemy.com/v2/",
   "bnb-mainnet": "https://bnb-mainnet.g.alchemy.com/v2/",
+  "polygon-mainnet": "https://polygon-mainnet.g.alchemy.com/v2/",
 };
 
 const CORS = {

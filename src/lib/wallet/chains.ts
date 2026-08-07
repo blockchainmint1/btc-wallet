@@ -1,4 +1,4 @@
-export type ChainId = "ethereum" | "bsc" | "base" | "zerochill";
+export type ChainId = "ethereum" | "bsc" | "base" | "polygon" | "zerochill";
 
 export type ChainInfo = {
   id: ChainId;
@@ -64,6 +64,22 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
       { symbol: "WETH", name: "Wrapped Ether", address: "0x4200000000000000000000000000000000000006", decimals: 18 },
     ],
   },
+  polygon: {
+    id: "polygon",
+    name: "Polygon",
+    chainId: 137,
+    symbol: "POL",
+    rpc: "/api/public/rpc/polygon-mainnet",
+    rpcs: ["/api/public/rpc/polygon-mainnet"],
+    explorer: "https://polygonscan.com",
+    tokens: [
+      { symbol: "USDC", name: "USD Coin", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 },
+      { symbol: "USDT", name: "Tether", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 },
+      { symbol: "DAI", name: "Dai", address: "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063", decimals: 18 },
+      { symbol: "WETH", name: "Wrapped Ether", address: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619", decimals: 18 },
+      { symbol: "WPOL", name: "Wrapped POL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 },
+    ],
+  },
   zerochill: {
     id: "zerochill",
     name: "Zero Chill",
@@ -76,4 +92,4 @@ export const CHAINS: Record<ChainId, ChainInfo> = {
   },
 };
 
-export const CHAIN_LIST: ChainInfo[] = [CHAINS.ethereum, CHAINS.bsc, CHAINS.base, CHAINS.zerochill];
+export const CHAIN_LIST: ChainInfo[] = [CHAINS.ethereum, CHAINS.bsc, CHAINS.base, CHAINS.polygon, CHAINS.zerochill];
