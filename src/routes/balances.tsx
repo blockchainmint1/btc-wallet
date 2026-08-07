@@ -235,6 +235,7 @@ function BalancesPage() {
       push(r.eth, "ethereum");
       push(r.bsc, "bsc");
       push(r.base, "base");
+      push(r.polygon, "polygon");
       cells.push(r.totalUsd.toFixed(2));
       lines.push(cells.join(","));
     }
