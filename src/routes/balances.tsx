@@ -15,15 +15,15 @@ export const Route = createFileRoute("/balances")({
   head: () => ({
     meta: [
       { title: "Bulk EVM Balance Scanner" },
-      { name: "description", content: "Scan thousands of EVM addresses for native and stablecoin balances on Ethereum, BSC, and Base." },
+      { name: "description", content: "Scan thousands of EVM addresses for native and stablecoin balances on Ethereum, BSC, Base, and Polygon." },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: BalancesPage,
 });
 
-type ScanChainId = "ethereum" | "bsc" | "base";
-const CHAIN_IDS: ScanChainId[] = ["ethereum", "bsc", "base"];
+type ScanChainId = "ethereum" | "bsc" | "base" | "polygon";
+const CHAIN_IDS: ScanChainId[] = ["ethereum", "bsc", "base", "polygon"];
 const BATCH_SIZE = 200;
 const WORKERS_PER_CHAIN = 2;
 
