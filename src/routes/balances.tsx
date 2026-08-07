@@ -332,7 +332,7 @@ function BalancesPage() {
           )}
         </div>
 
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {CHAIN_IDS.map((id) => {
             const cd = chains[id];
             const pct = total ? Math.round((cd.done / total) * 100) : 0;
