@@ -386,6 +386,8 @@ function BalancesPage() {
                     <span>BSC stables</span><span className="text-right text-foreground">{r.bsc ? rowStableUsd(r.bsc, "bsc").toFixed(2) : "—"}</span>
                     <span>Base ETH</span><span className="text-right text-foreground">{r.base ? fmtNative(r.base.native) : "—"}</span>
                     <span>Base stables</span><span className="text-right text-foreground">{r.base ? rowStableUsd(r.base, "base").toFixed(2) : "—"}</span>
+                    <span>POL</span><span className="text-right text-foreground">{r.polygon ? fmtNative(r.polygon.native) : "—"}</span>
+                    <span>Polygon stables</span><span className="text-right text-foreground">{r.polygon ? rowStableUsd(r.polygon, "polygon").toFixed(2) : "—"}</span>
                   </div>
                 </div>
               ))}
