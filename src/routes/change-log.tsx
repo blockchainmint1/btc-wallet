@@ -12,6 +12,16 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.9.0",
+    date: "2026-08-07",
+    changes: [
+      "Custom tokens — add any ERC-20 by contract address, per chain",
+      "Symbol, name, and decimals read straight from the contract; saved on this device",
+      "Custom tokens appear in Balances, Send, Multi-Send, and Scan & Sweep",
+      "Remove a custom token any time from the Balances tab",
+    ],
+  },
+  {
     version: "v1.8.1",
     date: "2026-08-07",
     changes: [

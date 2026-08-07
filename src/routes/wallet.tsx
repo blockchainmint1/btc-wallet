@@ -17,6 +17,7 @@ import { showTxSuccess } from "@/components/wallet/tx-success-dialog";
 import { Toaster } from "@/components/ui/sonner";
 
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
+import { useCustomTokens } from "@/lib/wallet/custom-tokens";
 import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/wallet/hd";
 import {
   connectLedger,
@@ -286,16 +287,22 @@ function WalletPage() {
 
 function BalancesPanel({ chainId, address }: { chainId: ChainId; address: string }) {
   const chain = CHAINS[chainId];
+  const { custom, tokens: tokenList, add, remove } = useCustomTokens(chainId);
   const [native, setNative] = useState<string>("…");
   const [tokens, setTokens] = useState<{ token: TokenInfo; balance: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [customAddr, setCustomAddr] = useState("");
-  const [custom, setCustom] = useState<TokenInfo[]>([]);
+  const [adding, setAdding] = useState(false);
+
+  const customSet = useMemo(
+    () => new Set(custom.map((t) => t.address.toLowerCase())),
+    [custom],
+  );
 
   async function refresh() {
     setLoading(true);
     try {
-      const list = [...chain.tokens, ...custom];
+      const list = tokenList;
       const [n, ...bs] = await Promise.all([
         getNativeBalance(chainId, address),
         ...list.map((t) => getTokenBalance(chainId, t, address).catch(() => ({ formatted: "—", raw: 0n }))),
@@ -319,13 +326,16 @@ function BalancesPanel({ chainId, address }: { chainId: ChainId; address: string
       toast.error("Invalid contract address");
       return;
     }
+    setAdding(true);
     try {
       const meta = await fetchTokenMeta(chainId, customAddr.trim());
-      setCustom((c) => [...c, meta]);
+      add(meta);
       setCustomAddr("");
-      toast.success(`Added ${meta.symbol}`);
+      toast.success(`Added ${meta.symbol} on ${chain.name}`);
     } catch (e) {
       toast.error("Couldn't read token: " + (e as Error).message);
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -345,27 +355,54 @@ function BalancesPanel({ chainId, address }: { chainId: ChainId; address: string
           </div>
           <div className="font-mono text-lg">{native}</div>
         </div>
-        {tokens.map(({ token, balance }) => (
-          <div key={token.address} className="flex items-center justify-between rounded border border-border px-4 py-3">
-            <div>
-              <div className="font-mono text-sm">{token.symbol}</div>
-              <div className="font-mono text-xs text-muted-foreground">{token.name}</div>
+        {tokens.map(({ token, balance }) => {
+          const isCustom = customSet.has(token.address.toLowerCase());
+          return (
+            <div key={token.address} className="flex items-center justify-between gap-3 rounded border border-border px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 font-mono text-sm">
+                  {token.symbol}
+                  {isCustom && (
+                    <span className="rounded border border-border px-1 py-0.5 font-mono text-[9px] uppercase tracking-widest text-muted-foreground">
+                      custom
+                    </span>
+                  )}
+                </div>
+                <div className="truncate font-mono text-xs text-muted-foreground">
+                  {isCustom ? token.address : token.name}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="font-mono text-lg">{balance}</div>
+                {isCustom && (
+                  <button
+                    type="button"
+                    onClick={() => remove(token.address)}
+                    className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground hover:text-destructive"
+                  >
+                    remove
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="font-mono text-lg">{balance}</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="mt-6">
         <Label className="font-mono text-xs uppercase tracking-widest">Add custom token</Label>
         <div className="mt-2 flex gap-2">
           <Input className="font-mono" placeholder="0xContractAddress…" value={customAddr} onChange={(e) => setCustomAddr(e.target.value)} />
-          <Button onClick={addCustom} className="font-mono">Add</Button>
+          <Button onClick={addCustom} disabled={adding} className="font-mono">{adding ? "…" : "Add"}</Button>
         </div>
+        <p className="mt-2 font-mono text-[10px] text-muted-foreground">
+          Saved on this device for {chain.name}, and available in Send, Multi-Send and Scan &amp; Sweep.
+        </p>
       </div>
     </Card>
   );
 }
+
 
 function ReceivePanel({ address, chainName }: { address: string; chainName: string }) {
   const [dataUrl, setDataUrl] = useState("");
@@ -396,6 +433,7 @@ function SendPanel({
   ledgerIndex: number | null;
 }) {
   const chain = CHAINS[chainId];
+  const { tokens: tokenList } = useCustomTokens(chainId);
   const [assetIdx, setAssetIdx] = useState("native");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
@@ -411,12 +449,12 @@ function SendPanel({
     try {
       const [n, ...tb] = await Promise.all([
         getNativeBalance(chainId, from).catch(() => ({ raw: 0n, formatted: "0" })),
-        ...chain.tokens.map((t) =>
+        ...tokenList.map((t) =>
           getTokenBalance(chainId, t, from).catch(() => ({ raw: 0n, formatted: "0" })),
         ),
       ]);
       const next: Record<string, string> = { native: n.formatted };
-      chain.tokens.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
+      tokenList.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
       setBalances(next);
     } finally {
       setLoadingBalances(false);
@@ -427,7 +465,7 @@ function SendPanel({
     setBalances({});
     void refreshBalances();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chainId, from]);
+  }, [chainId, from, tokenList.length]);
 
   async function setMax() {
     setMaxBusy(true);
@@ -459,7 +497,7 @@ function SendPanel({
     e.preventDefault();
     if (!/^0x[a-fA-F0-9]{40}$/.test(to.trim())) return toast.error("Invalid recipient");
     if (!amount || Number(amount) <= 0) return toast.error("Enter an amount");
-    if (!confirm(`Send ${amount} ${assetIdx === "native" ? chain.symbol : chain.tokens[Number(assetIdx)].symbol} from ${from} to ${to} on ${chain.name}?`)) return;
+    if (!confirm(`Send ${amount} ${assetIdx === "native" ? chain.symbol : tokenList[Number(assetIdx)].symbol} from ${from} to ${to} on ${chain.name}?`)) return;
     setBusy(true);
     setStatus("");
     try {
@@ -470,12 +508,12 @@ function SendPanel({
         setStatus("Awaiting confirmation on device…");
         tx = assetIdx === "native"
           ? await ledgerSendNative({ eth, index: ledgerIndex!, chainId, to: to.trim(), amount })
-          : await ledgerSendToken({ eth, index: ledgerIndex!, chainId, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+          : await ledgerSendToken({ eth, index: ledgerIndex!, chainId, token: tokenList[Number(assetIdx)], to: to.trim(), amount });
       } else {
         if (!privateKey) throw new Error("No signing key available");
         tx = assetIdx === "native"
           ? await sendNative({ chainId, privateKey, to: to.trim(), amount })
-          : await sendToken({ chainId, privateKey, token: chain.tokens[Number(assetIdx)], to: to.trim(), amount });
+          : await sendToken({ chainId, privateKey, token: tokenList[Number(assetIdx)], to: to.trim(), amount });
       }
       toast.success("Broadcast: " + tx.hash.slice(0, 12) + "…");
       showTxSuccess({ hash: tx.hash, chainId });
@@ -514,7 +552,7 @@ function SendPanel({
                   <span className="font-mono text-xs text-muted-foreground">{balances.native ?? "…"}</span>
                 </span>
               </SelectItem>
-              {chain.tokens.map((t, i) => (
+              {tokenList.map((t, i) => (
                 <SelectItem key={t.address} value={String(i)}>
                   <span className="flex w-full items-center justify-between gap-4">
                     <span>{t.symbol} — {t.name}</span>
@@ -541,7 +579,7 @@ function SendPanel({
           <div className="flex items-center justify-between">
             <Label className="font-mono text-xs uppercase tracking-widest">Amount</Label>
             <span className="font-mono text-[10px] text-muted-foreground">
-              Balance: {balances[assetIdx] ?? "…"} {assetIdx === "native" ? chain.symbol : chain.tokens[Number(assetIdx)]?.symbol}
+              Balance: {balances[assetIdx] ?? "…"} {assetIdx === "native" ? chain.symbol : tokenList[Number(assetIdx)]?.symbol}
             </span>
           </div>
           <div className="mt-2 flex gap-2">
@@ -615,6 +653,7 @@ function MultiSendPanel({
   ledgerIndex: number | null;
 }) {
   const chain = CHAINS[chainId];
+  const { tokens: tokenList } = useCustomTokens(chainId);
   const disperseAddr = getDisperseAddress(chainId);
   const isLedger = ledgerIndex !== null;
   const multiSendAllowed = chainId === "ethereum";
@@ -641,8 +680,8 @@ function MultiSendPanel({
   const selectedToken: TokenInfo | null = useMemo(() => {
     if (isNative) return null;
     if (assetIdx === "custom") return customTok;
-    return chain.tokens[Number(assetIdx)] ?? null;
-  }, [assetIdx, customTok, chain.tokens, isNative]);
+    return tokenList[Number(assetIdx)] ?? null;
+  }, [assetIdx, customTok, tokenList, isNative]);
 
   const decimals = isNative ? 18 : selectedToken?.decimals ?? 18;
   const symbol = isNative ? chain.symbol : selectedToken?.symbol ?? "?";
@@ -664,12 +703,12 @@ function MultiSendPanel({
     try {
       const [n, ...tb] = await Promise.all([
         getNativeBalance(chainId, from).catch(() => ({ raw: 0n, formatted: "0" })),
-        ...chain.tokens.map((t) =>
+        ...tokenList.map((t) =>
           getTokenBalance(chainId, t, from).catch(() => ({ raw: 0n, formatted: "0" })),
         ),
       ]);
       const next: Record<string, string> = { native: n.formatted };
-      chain.tokens.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
+      tokenList.forEach((t, i) => { next[String(i)] = tb[i].formatted; });
       if (customTok) {
         try {
           const b = await getTokenBalance(chainId, customTok, from);
@@ -696,7 +735,7 @@ function MultiSendPanel({
     void refreshBalances();
     void refreshAllowance();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chainId, from, assetIdx, customTok?.address]);
+  }, [chainId, from, assetIdx, customTok?.address, tokenList.length]);
 
   async function resolveCustom() {
     if (!/^0x[a-fA-F0-9]{40}$/.test(customAddr.trim())) {
@@ -941,7 +980,7 @@ function MultiSendPanel({
                   <span className="font-mono text-xs text-muted-foreground">{balances.native ?? "…"}</span>
                 </span>
               </SelectItem>
-              {chain.tokens.map((t, i) => (
+              {tokenList.map((t, i) => (
                 <SelectItem key={t.address} value={String(i)}>
                   <span className="flex w-full items-center justify-between gap-4">
                     <span>{t.symbol} — {t.name}</span>
@@ -1121,6 +1160,7 @@ function ScanPanel({
   defaultDestination: string;
 }) {
   const chain = CHAINS[chainId];
+  const { tokens: tokenList } = useCustomTokens(chainId);
   const isLedger = secret.kind === "ledger";
   const [scanCount, setScanCount] = useState(20);
   const [scanning, setScanning] = useState(false);
@@ -1152,11 +1192,11 @@ function ScanPanel({
           try {
             const [n, ...tb] = await Promise.all([
               getNativeBalance(chainId, a.address),
-              ...chain.tokens.map((t) =>
+              ...tokenList.map((t) =>
                 getTokenBalance(chainId, t, a.address).catch(() => ({ raw: 0n, formatted: "0" })),
               ),
             ]);
-            const tokens = chain.tokens
+            const tokens = tokenList
               .map((t, k) => ({ token: t, raw: tb[k].raw, formatted: tb[k].formatted }))
               .filter((x) => x.raw > 0n);
             if (n.raw > 0n || tokens.length > 0) {
