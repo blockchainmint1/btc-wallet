@@ -13,6 +13,7 @@ export const STABLE_SYMBOLS: Record<ChainId, string[]> = {
   ethereum: ["USDC", "USDT", "DAI", "PYUSD"],
   bsc: ["USDC", "USDT", "BUSD"],
   base: ["USDC", "DAI"],
+  polygon: ["USDC", "USDT", "DAI"],
   zerochill: [],
 };
 

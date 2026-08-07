@@ -12,7 +12,7 @@ import { getProvider, getNativeBalance, getTokenBalance } from "@/lib/wallet/rpc
 import { getSwapQuote, NATIVE_TOKEN_ADDRESS, type SwapQuote } from "@/lib/wallet/swap.functions";
 import { connectLedger, ledgerSendRaw } from "@/lib/wallet/ledger";
 
-const SWAP_CHAINS: ChainId[] = ["ethereum", "base", "bsc"];
+const SWAP_CHAINS: ChainId[] = ["ethereum", "base", "bsc", "polygon"];
 
 type Asset = { kind: "native" } | { kind: "erc20"; token: TokenInfo };
 
@@ -112,7 +112,7 @@ export function SwapPanel({
       try {
         const q = await getSwapQuote({
           data: {
-            chain: chainId as "ethereum" | "base" | "bsc",
+            chain: chainId as "ethereum" | "base" | "bsc" | "polygon",
             fromToken: assetAddress(fromAsset),
             toToken: assetAddress(toAsset),
             fromAmount: rawAmount.toString(),
@@ -223,7 +223,7 @@ export function SwapPanel({
       <Card className="mt-4 p-6">
         <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Swap unavailable</div>
         <p className="mt-3 text-sm text-muted-foreground">
-          In-app swaps are supported on Ethereum, Base, and BNB Smart Chain. {chain.name} isn't
+          In-app swaps are supported on Ethereum, Base, BNB Smart Chain, and Polygon. {chain.name} isn't
           covered by the LI.FI aggregator.
         </p>
       </Card>
