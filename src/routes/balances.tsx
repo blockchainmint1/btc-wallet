@@ -94,6 +94,7 @@ function BalancesPage() {
     ethereum: { rowsByAddr: new Map(), done: 0, errors: 0 },
     bsc: { rowsByAddr: new Map(), done: 0, errors: 0 },
     base: { rowsByAddr: new Map(), done: 0, errors: 0 },
+    polygon: { rowsByAddr: new Map(), done: 0, errors: 0 },
   }));
   const [showAll, setShowAll] = useState(false);
   const [inputText, setInputText] = useState("");
