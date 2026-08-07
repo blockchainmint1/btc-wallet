@@ -286,16 +286,22 @@ function WalletPage() {
 
 function BalancesPanel({ chainId, address }: { chainId: ChainId; address: string }) {
   const chain = CHAINS[chainId];
+  const { custom, tokens: tokenList, add, remove } = useCustomTokens(chainId);
   const [native, setNative] = useState<string>("…");
   const [tokens, setTokens] = useState<{ token: TokenInfo; balance: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [customAddr, setCustomAddr] = useState("");
-  const [custom, setCustom] = useState<TokenInfo[]>([]);
+  const [adding, setAdding] = useState(false);
+
+  const customSet = useMemo(
+    () => new Set(custom.map((t) => t.address.toLowerCase())),
+    [custom],
+  );
 
   async function refresh() {
     setLoading(true);
     try {
-      const list = [...chain.tokens, ...custom];
+      const list = tokenList;
       const [n, ...bs] = await Promise.all([
         getNativeBalance(chainId, address),
         ...list.map((t) => getTokenBalance(chainId, t, address).catch(() => ({ formatted: "—", raw: 0n }))),
@@ -319,13 +325,16 @@ function BalancesPanel({ chainId, address }: { chainId: ChainId; address: string
       toast.error("Invalid contract address");
       return;
     }
+    setAdding(true);
     try {
       const meta = await fetchTokenMeta(chainId, customAddr.trim());
-      setCustom((c) => [...c, meta]);
+      add(meta);
       setCustomAddr("");
-      toast.success(`Added ${meta.symbol}`);
+      toast.success(`Added ${meta.symbol} on ${chain.name}`);
     } catch (e) {
       toast.error("Couldn't read token: " + (e as Error).message);
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -345,27 +354,54 @@ function BalancesPanel({ chainId, address }: { chainId: ChainId; address: string
           </div>
           <div className="font-mono text-lg">{native}</div>
         </div>
-        {tokens.map(({ token, balance }) => (
-          <div key={token.address} className="flex items-center justify-between rounded border border-border px-4 py-3">
-            <div>
-              <div className="font-mono text-sm">{token.symbol}</div>
-              <div className="font-mono text-xs text-muted-foreground">{token.name}</div>
+        {tokens.map(({ token, balance }) => {
+          const isCustom = customSet.has(token.address.toLowerCase());
+          return (
+            <div key={token.address} className="flex items-center justify-between gap-3 rounded border border-border px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 font-mono text-sm">
+                  {token.symbol}
+                  {isCustom && (
+                    <span className="rounded border border-border px-1 py-0.5 font-mono text-[9px] uppercase tracking-widest text-muted-foreground">
+                      custom
+                    </span>
+                  )}
+                </div>
+                <div className="truncate font-mono text-xs text-muted-foreground">
+                  {isCustom ? token.address : token.name}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="font-mono text-lg">{balance}</div>
+                {isCustom && (
+                  <button
+                    type="button"
+                    onClick={() => remove(token.address)}
+                    className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground hover:text-destructive"
+                  >
+                    remove
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="font-mono text-lg">{balance}</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="mt-6">
         <Label className="font-mono text-xs uppercase tracking-widest">Add custom token</Label>
         <div className="mt-2 flex gap-2">
           <Input className="font-mono" placeholder="0xContractAddress…" value={customAddr} onChange={(e) => setCustomAddr(e.target.value)} />
-          <Button onClick={addCustom} className="font-mono">Add</Button>
+          <Button onClick={addCustom} disabled={adding} className="font-mono">{adding ? "…" : "Add"}</Button>
         </div>
+        <p className="mt-2 font-mono text-[10px] text-muted-foreground">
+          Saved on this device for {chain.name}, and available in Send, Multi-Send and Scan &amp; Sweep.
+        </p>
       </div>
     </Card>
   );
 }
+
 
 function ReceivePanel({ address, chainName }: { address: string; chainName: string }) {
   const [dataUrl, setDataUrl] = useState("");
