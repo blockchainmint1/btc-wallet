@@ -12,6 +12,15 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.9.1",
+    date: "2026-08-07",
+    changes: [
+      "Polygon now lists both native USDC and bridged USDC.e out of the box",
+      "Bridged USDC.e counted in the bulk scanner stablecoin totals and CSV export",
+      "Adding a contract that is already supported now says so instead of doing nothing",
+    ],
+  },
+  {
     version: "v1.9.0",
     date: "2026-08-07",
     changes: [

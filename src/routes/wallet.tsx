@@ -326,6 +326,14 @@ function BalancesPanel({ chainId, address }: { chainId: ChainId; address: string
       toast.error("Invalid contract address");
       return;
     }
+    const existing = tokenList.find(
+      (t) => t.address.toLowerCase() === customAddr.trim().toLowerCase(),
+    );
+    if (existing) {
+      toast.info(`${existing.symbol} is already in your ${chain.name} token list`);
+      setCustomAddr("");
+      return;
+    }
     setAdding(true);
     try {
       const meta = await fetchTokenMeta(chainId, customAddr.trim());
