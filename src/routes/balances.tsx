@@ -449,6 +449,10 @@ function BalancesPage() {
                       <td className="p-2 text-right font-mono">
                         {r.base ? rowStableUsd(r.base, "base").toFixed(2) : "—"}
                       </td>
+                      <td className="p-2 text-right font-mono">{r.polygon ? fmtNative(r.polygon.native) : "—"}</td>
+                      <td className="p-2 text-right font-mono">
+                        {r.polygon ? rowStableUsd(r.polygon, "polygon").toFixed(2) : "—"}
+                      </td>
                       <td className="p-2 text-right font-mono font-semibold">
                         ${r.totalUsd.toFixed(2)}
                       </td>
@@ -456,7 +460,7 @@ function BalancesPage() {
                   ))}
                   {displayRows.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="p-6 text-center text-sm text-muted-foreground">
+                      <td colSpan={10} className="p-6 text-center text-sm text-muted-foreground">
                         {status === "idle"
                           ? "Click Start scan to begin."
                           : status === "running"
@@ -467,7 +471,7 @@ function BalancesPage() {
                   )}
                   {displayRows.length > 2000 && (
                     <tr>
-                      <td colSpan={8} className="p-3 text-center text-xs text-muted-foreground">
+                      <td colSpan={10} className="p-3 text-center text-xs text-muted-foreground">
                         Showing top 2,000 of {displayRows.length.toLocaleString()}. Export CSV for the full set.
                       </td>
                     </tr>
