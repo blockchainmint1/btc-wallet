@@ -433,6 +433,7 @@ function SendPanel({
   ledgerIndex: number | null;
 }) {
   const chain = CHAINS[chainId];
+  const { tokens: tokenList } = useCustomTokens(chainId);
   const [assetIdx, setAssetIdx] = useState("native");
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
@@ -464,7 +465,7 @@ function SendPanel({
     setBalances({});
     void refreshBalances();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chainId, from]);
+  }, [chainId, from, tokenList.length]);
 
   async function setMax() {
     setMaxBusy(true);
@@ -652,6 +653,7 @@ function MultiSendPanel({
   ledgerIndex: number | null;
 }) {
   const chain = CHAINS[chainId];
+  const { tokens: tokenList } = useCustomTokens(chainId);
   const disperseAddr = getDisperseAddress(chainId);
   const isLedger = ledgerIndex !== null;
   const multiSendAllowed = chainId === "ethereum";
@@ -733,7 +735,7 @@ function MultiSendPanel({
     void refreshBalances();
     void refreshAllowance();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chainId, from, assetIdx, customTok?.address]);
+  }, [chainId, from, assetIdx, customTok?.address, tokenList.length]);
 
   async function resolveCustom() {
     if (!/^0x[a-fA-F0-9]{40}$/.test(customAddr.trim())) {
@@ -1158,6 +1160,7 @@ function ScanPanel({
   defaultDestination: string;
 }) {
   const chain = CHAINS[chainId];
+  const { tokens: tokenList } = useCustomTokens(chainId);
   const isLedger = secret.kind === "ledger";
   const [scanCount, setScanCount] = useState(20);
   const [scanning, setScanning] = useState(false);
