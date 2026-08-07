@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.8.1",
+    date: "2026-08-07",
+    changes: [
+      "Bulk balance scanner now scans Polygon alongside Ethereum, BSC, and Base",
+      "POL and Polygon stablecoin columns added to the results table, mobile cards, and CSV export",
+    ],
+  },
+  {
     version: "v1.8.0",
     date: "2026-08-07",
     changes: [

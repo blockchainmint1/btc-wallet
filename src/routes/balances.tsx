@@ -15,15 +15,15 @@ export const Route = createFileRoute("/balances")({
   head: () => ({
     meta: [
       { title: "Bulk EVM Balance Scanner" },
-      { name: "description", content: "Scan thousands of EVM addresses for native and stablecoin balances on Ethereum, BSC, and Base." },
+      { name: "description", content: "Scan thousands of EVM addresses for native and stablecoin balances on Ethereum, BSC, Base, and Polygon." },
       { name: "robots", content: "noindex" },
     ],
   }),
   component: BalancesPage,
 });
 
-type ScanChainId = "ethereum" | "bsc" | "base";
-const CHAIN_IDS: ScanChainId[] = ["ethereum", "bsc", "base"];
+type ScanChainId = "ethereum" | "bsc" | "base" | "polygon";
+const CHAIN_IDS: ScanChainId[] = ["ethereum", "bsc", "base", "polygon"];
 const BATCH_SIZE = 200;
 const WORKERS_PER_CHAIN = 2;
 
@@ -94,6 +94,7 @@ function BalancesPage() {
     ethereum: { rowsByAddr: new Map(), done: 0, errors: 0 },
     bsc: { rowsByAddr: new Map(), done: 0, errors: 0 },
     base: { rowsByAddr: new Map(), done: 0, errors: 0 },
+    polygon: { rowsByAddr: new Map(), done: 0, errors: 0 },
   }));
   const [showAll, setShowAll] = useState(false);
   const [inputText, setInputText] = useState("");
@@ -117,6 +118,7 @@ function BalancesPage() {
       ethereum: { rowsByAddr: new Map(), done: 0, errors: 0 },
       bsc: { rowsByAddr: new Map(), done: 0, errors: 0 },
       base: { rowsByAddr: new Map(), done: 0, errors: 0 },
+      polygon: { rowsByAddr: new Map(), done: 0, errors: 0 },
     });
 
     const runChain = async (chainId: ScanChainId) => {
@@ -177,6 +179,7 @@ function BalancesPage() {
       eth?: ScanRow;
       bsc?: ScanRow;
       base?: ScanRow;
+      polygon?: ScanRow;
       totalUsd: number;
     }> = [];
     for (let i = 0; i < addresses.length; i++) {
@@ -185,17 +188,20 @@ function BalancesPage() {
       const eth = chains.ethereum.rowsByAddr.get(key);
       const bsc = chains.bsc.rowsByAddr.get(key);
       const base = chains.base.rowsByAddr.get(key);
+      const polygon = chains.polygon.rowsByAddr.get(key);
       const totalUsd =
         rowStableUsd(eth, "ethereum") +
         rowStableUsd(bsc, "bsc") +
-        rowStableUsd(base, "base");
+        rowStableUsd(base, "base") +
+        rowStableUsd(polygon, "polygon");
       const hasAny =
         totalUsd > 0 ||
         (eth && eth.native !== "0") ||
         (bsc && bsc.native !== "0") ||
-        (base && base.native !== "0");
+        (base && base.native !== "0") ||
+        (polygon && polygon.native !== "0");
       if (showAll || hasAny) {
-        out.push({ address: addr, eth, bsc, base, totalUsd });
+        out.push({ address: addr, eth, bsc, base, polygon, totalUsd });
       }
     }
     out.sort((a, b) => b.totalUsd - a.totalUsd);
@@ -213,6 +219,8 @@ function BalancesPage() {
       ...getStables("bsc").map((t) => `bsc_${t.symbol}`),
       "base_native",
       ...getStables("base").map((t) => `base_${t.symbol}`),
+      "polygon_native",
+      ...getStables("polygon").map((t) => `polygon_${t.symbol}`),
       "stable_usd_total",
     ];
     const lines = [headers.join(",")];
@@ -227,6 +235,7 @@ function BalancesPage() {
       push(r.eth, "ethereum");
       push(r.bsc, "bsc");
       push(r.base, "base");
+      push(r.polygon, "polygon");
       cells.push(r.totalUsd.toFixed(2));
       lines.push(cells.join(","));
     }
@@ -250,7 +259,7 @@ function BalancesPage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Paste or upload a list of EVM addresses to scan against Ethereum, BSC,
-            and Base. Native + stablecoin balances via Multicall3.
+            Base, and Polygon. Native + stablecoin balances via Multicall3.
           </p>
         </header>
 
@@ -323,7 +332,7 @@ function BalancesPage() {
           )}
         </div>
 
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {CHAIN_IDS.map((id) => {
             const cd = chains[id];
             const pct = total ? Math.round((cd.done / total) * 100) : 0;
@@ -377,6 +386,8 @@ function BalancesPage() {
                     <span>BSC stables</span><span className="text-right text-foreground">{r.bsc ? rowStableUsd(r.bsc, "bsc").toFixed(2) : "—"}</span>
                     <span>Base ETH</span><span className="text-right text-foreground">{r.base ? fmtNative(r.base.native) : "—"}</span>
                     <span>Base stables</span><span className="text-right text-foreground">{r.base ? rowStableUsd(r.base, "base").toFixed(2) : "—"}</span>
+                    <span>POL</span><span className="text-right text-foreground">{r.polygon ? fmtNative(r.polygon.native) : "—"}</span>
+                    <span>Polygon stables</span><span className="text-right text-foreground">{r.polygon ? rowStableUsd(r.polygon, "polygon").toFixed(2) : "—"}</span>
                   </div>
                 </div>
               ))}
@@ -398,7 +409,7 @@ function BalancesPage() {
 
             {/* Desktop: full table */}
             <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full min-w-[760px] text-sm">
+              <table className="w-full min-w-[980px] text-sm">
                 <thead className="sticky top-0 border-b bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
                   <tr>
                     <th className="whitespace-nowrap p-2">Address</th>
@@ -408,6 +419,8 @@ function BalancesPage() {
                     <th className="whitespace-nowrap p-2 text-right">BSC stables</th>
                     <th className="whitespace-nowrap p-2 text-right">Base ETH</th>
                     <th className="whitespace-nowrap p-2 text-right">Base stables</th>
+                    <th className="whitespace-nowrap p-2 text-right">POL</th>
+                    <th className="whitespace-nowrap p-2 text-right">Polygon stables</th>
                     <th className="whitespace-nowrap p-2 text-right">$ total</th>
                   </tr>
                 </thead>
@@ -436,6 +449,10 @@ function BalancesPage() {
                       <td className="p-2 text-right font-mono">
                         {r.base ? rowStableUsd(r.base, "base").toFixed(2) : "—"}
                       </td>
+                      <td className="p-2 text-right font-mono">{r.polygon ? fmtNative(r.polygon.native) : "—"}</td>
+                      <td className="p-2 text-right font-mono">
+                        {r.polygon ? rowStableUsd(r.polygon, "polygon").toFixed(2) : "—"}
+                      </td>
                       <td className="p-2 text-right font-mono font-semibold">
                         ${r.totalUsd.toFixed(2)}
                       </td>
@@ -443,7 +460,7 @@ function BalancesPage() {
                   ))}
                   {displayRows.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="p-6 text-center text-sm text-muted-foreground">
+                      <td colSpan={10} className="p-6 text-center text-sm text-muted-foreground">
                         {status === "idle"
                           ? "Click Start scan to begin."
                           : status === "running"
@@ -454,7 +471,7 @@ function BalancesPage() {
                   )}
                   {displayRows.length > 2000 && (
                     <tr>
-                      <td colSpan={8} className="p-3 text-center text-xs text-muted-foreground">
+                      <td colSpan={10} className="p-3 text-center text-xs text-muted-foreground">
                         Showing top 2,000 of {displayRows.length.toLocaleString()}. Export CSV for the full set.
                       </td>
                     </tr>
