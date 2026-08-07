@@ -179,6 +179,7 @@ function BalancesPage() {
       eth?: ScanRow;
       bsc?: ScanRow;
       base?: ScanRow;
+      polygon?: ScanRow;
       totalUsd: number;
     }> = [];
     for (let i = 0; i < addresses.length; i++) {
@@ -187,17 +188,20 @@ function BalancesPage() {
       const eth = chains.ethereum.rowsByAddr.get(key);
       const bsc = chains.bsc.rowsByAddr.get(key);
       const base = chains.base.rowsByAddr.get(key);
+      const polygon = chains.polygon.rowsByAddr.get(key);
       const totalUsd =
         rowStableUsd(eth, "ethereum") +
         rowStableUsd(bsc, "bsc") +
-        rowStableUsd(base, "base");
+        rowStableUsd(base, "base") +
+        rowStableUsd(polygon, "polygon");
       const hasAny =
         totalUsd > 0 ||
         (eth && eth.native !== "0") ||
         (bsc && bsc.native !== "0") ||
-        (base && base.native !== "0");
+        (base && base.native !== "0") ||
+        (polygon && polygon.native !== "0");
       if (showAll || hasAny) {
-        out.push({ address: addr, eth, bsc, base, totalUsd });
+        out.push({ address: addr, eth, bsc, base, polygon, totalUsd });
       }
     }
     out.sort((a, b) => b.totalUsd - a.totalUsd);
