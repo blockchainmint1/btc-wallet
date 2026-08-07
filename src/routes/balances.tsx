@@ -259,7 +259,7 @@ function BalancesPage() {
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Paste or upload a list of EVM addresses to scan against Ethereum, BSC,
-            and Base. Native + stablecoin balances via Multicall3.
+            Base, and Polygon. Native + stablecoin balances via Multicall3.
           </p>
         </header>
 
