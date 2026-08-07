@@ -12,6 +12,17 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.8.0",
+    date: "2026-08-07",
+    changes: [
+      "Polygon (POL) support — balances, send, receive, sweep, and Ledger signing",
+      "Polygon USDC, USDT, DAI, WETH, and WPOL included out of the box",
+      "Swap and Bridge now cover Polygon via the LI.FI aggregator",
+      "Polygon RPC routed through the same-origin Alchemy proxy with a 25+ gwei priority-fee floor",
+    ],
+  },
+  {
+
     version: "v1.7.1",
     date: "2026-08-02",
     changes: [
