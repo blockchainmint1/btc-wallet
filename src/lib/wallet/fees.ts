@@ -32,12 +32,19 @@ export async function getFeeFields(
     const gasPrice = gp > floor ? gp : floor;
     return { type: 0, gasPrice };
   }
+  // Polygon PoS rejects txs below ~25 gwei priority fee.
+  const minTip = MIN_PRIORITY_WEI[chainId] ?? 0n;
+  const tip = fee.maxPriorityFeePerGas ?? 0n;
+  const maxPriorityFeePerGas = tip > minTip ? tip : minTip;
+  const baseMax = fee.maxFeePerGas ?? 0n;
+  const maxFeePerGas = baseMax > maxPriorityFeePerGas ? baseMax : maxPriorityFeePerGas * 2n;
   return {
     type: 2,
-    maxFeePerGas: fee.maxFeePerGas ?? undefined,
-    maxPriorityFeePerGas: fee.maxPriorityFeePerGas ?? undefined,
+    maxFeePerGas: maxFeePerGas || undefined,
+    maxPriorityFeePerGas: maxPriorityFeePerGas || undefined,
   };
 }
+
 
 /** Effective per-gas wei used for sweep/cost estimates. */
 export async function getEffectiveGasPrice(
