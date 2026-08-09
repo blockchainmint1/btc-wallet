@@ -199,11 +199,55 @@ export function SignPanel({
         <div className="mt-6 rounded border bg-muted/20 p-4">
           <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Signature</div>
           <div className="mt-2 break-all font-mono text-xs">{signature}</div>
-          <Button size="sm" variant="outline" onClick={() => copy(signature, "Signature copied")} className="mt-3 font-mono">
-            Copy
-          </Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => copy(signature, "Signature copied")} className="font-mono">
+              Copy
+            </Button>
+            {signature.length === 132 && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => copy(signature.slice(2), "Copied without 0x")}
+                className="font-mono"
+              >
+                Copy without 0x
+              </Button>
+            )}
+          </div>
+          {signedMessage && <SelfCheck signature={signature} message={signedMessage} from={from} />}
         </div>
       )}
     </Card>
+  );
+}
+
+function SelfCheck({ signature, message, from }: { signature: string; message: string; from: string }) {
+  let recovered = "";
+  let error = "";
+  try {
+    recovered = verifyMessage(message, signature);
+  } catch (e) {
+    error = (e as Error).message;
+  }
+  const matches = !!recovered && !!from && getAddress(from) === recovered;
+  const bytes = (signature.replace(/^0x/, "").length / 2) | 0;
+  const v = signature.replace(/^0x/, "").slice(-2);
+  const hasWhitespaceEdges = message !== message.trim();
+
+  return (
+    <div className="mt-4 space-y-1 rounded border bg-background/50 p-3 font-mono text-xs">
+      <div className="uppercase tracking-widest text-muted-foreground">Self-check</div>
+      <div>· length: {bytes} bytes {bytes === 65 ? "(standard)" : "(unexpected — verifiers expect 65)"}</div>
+      <div>· v byte: 0x{v} {["1b", "1c"].includes(v.toLowerCase()) ? "(27/28 — standard EIP-191)" : "(non-standard; some verifiers want 1b/1c)"}</div>
+      <div>· message bytes: {new TextEncoder().encode(message).length}{hasWhitespaceEdges ? " — contains leading/trailing whitespace" : ""}</div>
+      <div className="break-all">· signed message: "{message}"</div>
+      {error ? (
+        <div className="text-destructive">· recovery failed: {error}</div>
+      ) : (
+        <div className={matches ? "" : "text-destructive"}>
+          · recovers to <span className="break-all">{recovered}</span> {matches ? "— matches this wallet ✓" : `— does NOT match ${from}`}
+        </div>
+      )}
+    </div>
   );
 }
