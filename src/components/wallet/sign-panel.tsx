@@ -35,19 +35,25 @@ export function SignPanel({
   const [vResult, setVResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [vExpected, setVExpected] = useState("");
 
+  const [trimMessage, setTrimMessage] = useState(true);
+
   async function signPersonal() {
-    if (!message) return toast.error("Enter a message");
+    const payload = trimMessage ? message.trim() : message;
+    if (!payload) return toast.error("Enter a message");
     setBusy(true);
     setSignature("");
+    setSignedMessage("");
     try {
       if (ledgerIndex !== null) {
         toast.info("Confirm the message on your Ledger");
         const { eth } = await connectLedger();
-        const sig = await ledgerSignMessage({ eth, index: ledgerIndex, message });
+        const sig = await ledgerSignMessage({ eth, index: ledgerIndex, message: payload });
         setSignature(sig);
+        setSignedMessage(payload);
       } else if (privateKey) {
-        const sig = await new EthWallet(privateKey).signMessage(message);
+        const sig = await new EthWallet(privateKey).signMessage(payload);
         setSignature(sig);
+        setSignedMessage(payload);
       } else {
         toast.error("No signing key available");
       }
