@@ -12,6 +12,15 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.10.0",
+    date: "2026-08-09",
+    changes: [
+      "New Sign tab: sign plain messages (EIP-191) and EIP-712 typed data",
+      "Signature verification with optional expected-address check",
+      "Works with imported keys, HD addresses, and Ledger hardware wallets",
+    ],
+  },
+  {
     version: "v1.9.1",
     date: "2026-08-07",
     changes: [

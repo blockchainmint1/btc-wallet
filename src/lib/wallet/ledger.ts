@@ -184,6 +184,7 @@ import {
   getAddress,
   hexlify,
   parseUnits,
+  toUtf8Bytes,
   type JsonRpcProvider,
   type FallbackProvider,
 } from "ethers";
@@ -523,4 +524,22 @@ async function signAndBroadcast(
   // Ensure raw is hex-encoded (some ethers versions return non-prefixed)
   const broadcastTx = raw.startsWith("0x") ? raw : hexlify(raw);
   return provider.broadcastTransaction(broadcastTx);
+}
+
+/** Sign a personal (EIP-191) message with a derived Ledger address. */
+export async function ledgerSignMessage(opts: { eth: EthType; index: number; message: string }) {
+  const path = `44'/60'/0'/0/${opts.index}`;
+  const hex = hexlify(toUtf8Bytes(opts.message)).slice(2);
+  const sig = await opts.eth.signPersonalMessage(path, hex);
+  const v = typeof sig.v === "number" ? sig.v : parseInt(String(sig.v), 16);
+  return `0x${sig.r}${sig.s}${v.toString(16).padStart(2, "0")}`;
+}
+
+/** Sign an EIP-712 typed data payload with a derived Ledger address. */
+export async function ledgerSignTypedData(opts: { eth: EthType; index: number; json: string }) {
+  const path = `44'/60'/0'/0/${opts.index}`;
+  const parsed = JSON.parse(opts.json);
+  const sig = await opts.eth.signEIP712Message(path, parsed);
+  const v = typeof sig.v === "number" ? sig.v : parseInt(String(sig.v), 16);
+  return `0x${sig.r}${sig.s}${v.toString(16).padStart(2, "0")}`;
 }

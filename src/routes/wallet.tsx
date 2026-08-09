@@ -55,6 +55,7 @@ import { useWalletStore, type Secret } from "@/lib/wallet/store";
 import { QrScanButton } from "@/components/qr-scan-button";
 import { SwapPanel } from "@/components/wallet/swap-panel";
 import { BridgePanel } from "@/components/wallet/bridge-panel";
+import { SignPanel } from "@/components/wallet/sign-panel";
 
 
 export const Route = createFileRoute("/wallet")({
@@ -210,6 +211,7 @@ function WalletPage() {
                 >
                   Multi-Send
                 </TabsTrigger>
+                <TabsTrigger value="sign">Sign</TabsTrigger>
                 {isHd && <TabsTrigger value="scan">Scan & Sweep</TabsTrigger>}
                 <TabsTrigger value="xpub">xpub</TabsTrigger>
               </TabsList>
@@ -249,6 +251,13 @@ function WalletPage() {
               <TabsContent value="multisend">
                 <MultiSendPanel
                   chainId={selectedChain}
+                  privateKey={privateKey}
+                  from={currentAddress}
+                  ledgerIndex={isLedger ? effectiveIndex : null}
+                />
+              </TabsContent>
+              <TabsContent value="sign">
+                <SignPanel
                   privateKey={privateKey}
                   from={currentAddress}
                   ledgerIndex={isLedger ? effectiveIndex : null}
