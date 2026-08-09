@@ -528,7 +528,7 @@ async function signAndBroadcast(
 /** Sign a personal (EIP-191) message with a derived Ledger address. */
 export async function ledgerSignMessage(opts: { eth: EthType; index: number; message: string }) {
   const path = `44'/60'/0'/0/${opts.index}`;
-  const hex = Buffer.from(opts.message, "utf8").toString("hex");
+  const hex = hexlify(toUtf8Bytes(opts.message)).slice(2);
   const sig = await opts.eth.signPersonalMessage(path, hex);
   const v = typeof sig.v === "number" ? sig.v : parseInt(String(sig.v), 16);
   return `0x${sig.r}${sig.s}${v.toString(16).padStart(2, "0")}`;
