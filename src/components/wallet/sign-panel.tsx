@@ -143,6 +143,10 @@ export function SignPanel({
               className="mt-1 font-mono text-sm"
             />
           </div>
+          <label className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
+            <input type="checkbox" checked={trimMessage} onChange={(e) => setTrimMessage(e.target.checked)} />
+            Trim leading/trailing whitespace before signing (recommended for AOPP)
+          </label>
           <Button onClick={signPersonal} disabled={busy} className="font-mono">
             {busy ? "Signing…" : "Sign message →"}
           </Button>
