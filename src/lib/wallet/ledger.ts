@@ -184,6 +184,7 @@ import {
   getAddress,
   hexlify,
   parseUnits,
+  toUtf8Bytes,
   type JsonRpcProvider,
   type FallbackProvider,
 } from "ethers";
