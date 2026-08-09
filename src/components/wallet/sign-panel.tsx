@@ -26,6 +26,7 @@ export function SignPanel({
   const [message, setMessage] = useState("");
   const [typed, setTyped] = useState("");
   const [signature, setSignature] = useState("");
+  const [signedMessage, setSignedMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   // Verify tab
