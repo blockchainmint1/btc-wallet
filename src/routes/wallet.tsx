@@ -23,6 +23,8 @@ import {
   connectLedger,
   deriveAddressesFromXpub,
   findLedgerAddress,
+  getLedgerAccountIndexFromXpub,
+  getLedgerAccountXpubAtIndex,
   ledgerSendNative,
   ledgerSendRaw,
   ledgerSendToken,
@@ -88,6 +90,7 @@ function WalletPage() {
 
   const isHd = secret.kind === "mnemonic" || secret.kind === "ledger";
   const isLedger = secret.kind === "ledger";
+  const ledgerAccountIndex = isLedger ? getLedgerAccountIndexFromXpub(secret.value) : 0;
   const chain = CHAINS[selectedChain];
 
   const addresses = useMemo(() => {
@@ -177,6 +180,26 @@ function WalletPage() {
                 <Search className="mr-1 h-3 w-3" /> Find Ledger address
               </Button>
             )}
+            {isLedger && ledgerAccountIndex !== 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  try {
+                    const { eth } = await connectLedger();
+                    const xpub = await getLedgerAccountXpubAtIndex(eth, 0);
+                    useWalletStore.getState().unlock({ kind: "ledger", value: xpub });
+                    setIndex(0);
+                    toast.success("Reset to Ledger account 0");
+                  } catch (e) {
+                    toast.error(String(e));
+                  }
+                }}
+                className="mt-2 w-full font-mono text-xs"
+              >
+                Reset to account 0
+              </Button>
+            )}
           </Card>
 
           {/* Main panel */}
@@ -187,7 +210,7 @@ function WalletPage() {
                   {chain.name}{isHd ? ` · Address #${effectiveIndex}` : " · Imported address"}
                 </div>
                 <span className="font-mono text-xs text-muted-foreground">
-                  {isHd ? `m/44'/60'/0'/0/${effectiveIndex}` : "raw key"}
+                  {isHd ? `m/44'/60'/${ledgerAccountIndex}'/0/${effectiveIndex}` : "raw key"}
                 </span>
               </div>
               <div className="mt-3 break-all font-mono text-lg">{currentAddress}</div>
