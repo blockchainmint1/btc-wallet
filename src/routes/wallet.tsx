@@ -297,7 +297,16 @@ function WalletPage() {
         </div>
       </main>
 
-
+      {isLedger && (
+        <LedgerAddressFinder
+          open={finderOpen}
+          onOpenChange={setFinderOpen}
+          onFound={(match) => {
+            setFinderOpen(false);
+            setIndex(match.addressIndex);
+          }}
+        />
+      )}
     </div>
   );
 }
