@@ -14,7 +14,7 @@ export function SiteHeader() {
         </Link>
         <span className="shrink-0 font-mono text-[10px] uppercase tracking-widest text-muted-foreground sm:text-xs">
           <span>{CURRENT_VERSION}</span>
-          <span className="hidden sm:inline"> · ETH · BSC · BASE · ZCU</span>
+          <span className="hidden sm:inline"> · ETH · BSC · BASE · POL · ZCU</span>
         </span>
       </div>
     </header>

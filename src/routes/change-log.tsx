@@ -12,6 +12,15 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.10.1",
+    date: "2026-08-12",
+    changes: [
+      "Ledger address finder — locate any address generated in Ledger Live",
+      "Scans across Ledger Live accounts (m/44'/60'/account'/0/index) since the app normally only loads account 0",
+      "When found, one-click switch to that account and address index",
+    ],
+  },
+  {
     version: "v1.10.0",
     date: "2026-08-09",
     changes: [

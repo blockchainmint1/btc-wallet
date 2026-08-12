@@ -329,15 +329,20 @@ export async function disconnectLedger() {
 // ---------- xpub & addresses ----------
 
 export async function getLedgerAccountXpub(eth: EthType): Promise<string> {
+  return getLedgerAccountXpubAtIndex(eth, 0);
+}
+
+export async function getLedgerAccountXpubAtIndex(eth: EthType, accountIndex: number): Promise<string> {
   emitLedgerDiagnostic("info", "Reading Ledger parent public key");
   // Parent (m/44'/60') for fingerprint
   const parent = await eth.getAddress(LEDGER_PARENT_PATH, false, true);
   const parentPub = compressPubkey(parent.publicKey);
   const parentFingerprint = hash160(parentPub).slice(0, 4);
 
-  // Account (m/44'/60'/0')
-  emitLedgerDiagnostic("info", "Reading Ledger account public key and chain code");
-  const account = await eth.getAddress(LEDGER_ACCOUNT_PATH, false, true);
+  // Account (m/44'/60'/accountIndex')
+  const accountPath = `44'/60'/${accountIndex}'`;
+  emitLedgerDiagnostic("info", `Reading Ledger account public key and chain code for account ${accountIndex}`);
+  const account = await eth.getAddress(accountPath, false, true);
   if (!account.chainCode) throw new Error("Ledger did not return chain code");
   const accountPub = compressPubkey(account.publicKey);
   const chainCode = hexToBytes(account.chainCode);
@@ -345,25 +350,65 @@ export async function getLedgerAccountXpub(eth: EthType): Promise<string> {
   return serializeXpub({
     depth: 3,
     parentFingerprint,
-    childNumber: 0x80000000, // hardened 0 (account 0')
+    childNumber: 0x80000000 + accountIndex, // hardened account index
     chainCode,
     publicKey: accountPub,
   });
 }
 
 /** Derive nth receiving address from the account xpub (no device needed). */
-export function deriveAddressFromXpub(xpub: string, index: number) {
+export function deriveAddressFromXpub(xpub: string, index: number, accountIndex = 0) {
   const node = HDKey.fromExtendedKey(xpub).deriveChild(0).deriveChild(index);
   if (!node.publicKey) throw new Error("no pubkey");
   // computeAddress accepts compressed pubkey hex
   const addr = computeAddress("0x" + Array.from(node.publicKey).map(b => b.toString(16).padStart(2, "0")).join(""));
-  return { address: getAddress(addr), path: `m/44'/60'/0'/0/${index}`, index };
+  return { address: getAddress(addr), path: `m/44'/60'/${accountIndex}'/0/${index}`, index };
 }
 
-export function deriveAddressesFromXpub(xpub: string, count: number, offset = 0) {
+export function deriveAddressesFromXpub(xpub: string, count: number, offset = 0, accountIndex = 0) {
   const out: { address: string; path: string; index: number }[] = [];
-  for (let i = 0; i < count; i++) out.push(deriveAddressFromXpub(xpub, offset + i));
+  for (let i = 0; i < count; i++) out.push(deriveAddressFromXpub(xpub, offset + i, accountIndex));
   return out;
+}
+
+export type LedgerAddressMatch = {
+  address: string;
+  path: string;
+  accountIndex: number;
+  addressIndex: number;
+  xpub: string;
+};
+
+/** Scan Ledger Live-style paths to locate a target address.
+ *  Ledger Live uses m/44'/60'/account'/0/address for Ethereum accounts.
+ *  This app normally only loads account 0, so addresses created in
+ *  Ledger Live under account 1, 2, etc. won't appear until you find them.
+ */
+export async function findLedgerAddress(
+  eth: EthType,
+  targetAddress: string,
+  opts: { maxAccounts?: number; maxAddresses?: number } = {},
+): Promise<LedgerAddressMatch | null> {
+  const target = getAddress(targetAddress.trim());
+  const maxAccounts = opts.maxAccounts ?? 5;
+  const maxAddresses = opts.maxAddresses ?? 10;
+
+  for (let accountIndex = 0; accountIndex < maxAccounts; accountIndex++) {
+    const xpub = await getLedgerAccountXpubAtIndex(eth, accountIndex);
+    for (let addressIndex = 0; addressIndex < maxAddresses; addressIndex++) {
+      const derived = deriveAddressFromXpub(xpub, addressIndex, accountIndex);
+      if (derived.address === target) {
+        return {
+          address: derived.address,
+          path: derived.path,
+          accountIndex,
+          addressIndex,
+          xpub,
+        };
+      }
+    }
+  }
+  return null;
 }
 
 // ---------- signing ----------
