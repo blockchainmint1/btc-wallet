@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { Wallet as EthWallet } from "ethers";
+import { Wallet as EthWallet, isAddress } from "ethers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { QrCode, Check, ExternalLink } from "lucide-react";
+import { QrCode, Check, ExternalLink, Search } from "lucide-react";
 
 import { toast } from "sonner";
 import { showTxSuccess } from "@/components/wallet/tx-success-dialog";
@@ -22,9 +22,11 @@ import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/walle
 import {
   connectLedger,
   deriveAddressesFromXpub,
+  findLedgerAddress,
   ledgerSendNative,
   ledgerSendRaw,
   ledgerSendToken,
+  type LedgerAddressMatch,
 } from "@/lib/wallet/ledger";
 import {
   estimateNativeSweep,
