@@ -78,6 +78,7 @@ function WalletPage() {
   const navigate = useNavigate();
   const { secret, selectedChain, selectedIndex, setChain, setIndex, lock } = useWalletStore();
   const [addressCount, setAddressCount] = useState(5);
+  const [finderOpen, setFinderOpen] = useState(false);
 
   useEffect(() => {
     if (!secret) navigate({ to: "/" });
