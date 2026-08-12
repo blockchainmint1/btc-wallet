@@ -1838,4 +1838,134 @@ function AddressQrDialog({
   );
 }
 
+function LedgerAddressFinder({
+  open,
+  onOpenChange,
+  onFound,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onFound: (match: LedgerAddressMatch) => void;
+}) {
+  const [target, setTarget] = useState("");
+  const [maxAccounts, setMaxAccounts] = useState(5);
+  const [maxAddresses, setMaxAddresses] = useState(10);
+  const [scanning, setScanning] = useState(false);
+  const [result, setResult] = useState<LedgerAddressMatch | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setTarget("");
+      setResult(null);
+      setError(null);
+      setScanning(false);
+    }
+  }, [open]);
+
+  async function scan() {
+    if (!isAddress(target.trim())) {
+      setError("Enter a valid 0x Ethereum address");
+      return;
+    }
+    setScanning(true);
+    setError(null);
+    setResult(null);
+    try {
+      const { eth } = await connectLedger("hid");
+      const match = await findLedgerAddress(eth, target.trim(), { maxAccounts, maxAddresses });
+      if (match) {
+        setResult(match);
+      } else {
+        setError(`Address not found in first ${maxAccounts} Ledger accounts × ${maxAddresses} addresses each.`);
+      }
+    } catch (e) {
+      setError((e as Error).message || "Ledger connection failed");
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-mono">Find Ledger address</DialogTitle>
+          <DialogDescription>
+            Ledger Live creates accounts under <span className="font-mono">m/44'/60'/account'/0/index</span>. This app normally only shows account 0, so addresses from other Ledger Live accounts can be hidden.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <Label className="font-mono text-xs uppercase tracking-widest">Address to find</Label>
+            <Input
+              className="mt-1 font-mono"
+              placeholder="0x..."
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              disabled={scanning}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label className="font-mono text-xs uppercase tracking-widest">Max accounts</Label>
+              <Input
+                type="number"
+                min={1}
+                max={20}
+                className="mt-1 font-mono"
+                value={maxAccounts}
+                onChange={(e) => setMaxAccounts(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+                disabled={scanning}
+              />
+            </div>
+            <div>
+              <Label className="font-mono text-xs uppercase tracking-widest">Max addresses</Label>
+              <Input
+                type="number"
+                min={1}
+                max={50}
+                className="mt-1 font-mono"
+                value={maxAddresses}
+                onChange={(e) => setMaxAddresses(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                disabled={scanning}
+              />
+            </div>
+          </div>
+
+          {error && (
+            <p className="rounded border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+
+          {result && (
+            <div className="rounded border border-primary/40 bg-primary/5 p-3 space-y-1">
+              <div className="font-mono text-xs text-muted-foreground">Found at</div>
+              <div className="break-all font-mono text-sm">{result.path}</div>
+              <div className="font-mono text-xs text-muted-foreground">
+                Account {result.accountIndex}, address #{result.addressIndex}
+              </div>
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <Button onClick={scan} disabled={scanning || !target.trim()} className="flex-1 font-mono">
+              {scanning ? "Scanning…" : "Scan with Ledger"}
+            </Button>
+            {result && (
+              <Button variant="outline" onClick={() => onFound(result)} className="font-mono">
+                Use this
+              </Button>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+
 
