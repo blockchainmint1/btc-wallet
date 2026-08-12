@@ -172,6 +172,11 @@ function WalletPage() {
                 Show 5 more
               </Button>
             )}
+            {isLedger && (
+              <Button variant="outline" size="sm" onClick={() => setFinderOpen(true)} className="mt-2 w-full font-mono text-xs">
+                <Search className="mr-1 h-3 w-3" /> Find Ledger address
+              </Button>
+            )}
           </Card>
 
           {/* Main panel */}
