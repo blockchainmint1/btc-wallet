@@ -260,6 +260,18 @@ function serializeXpub(opts: {
   return base58check(buf);
 }
 
+/** Decode the hardened child number baked into an xpub and return the
+ *  Ledger Live account index (e.g. 0x80000004 -> 4). */
+export function getLedgerAccountIndexFromXpub(xpub: string): number {
+  const bytes = base58.decode(xpub);
+  // 4 version + 1 depth + 4 fingerprint + 4 child number + 32 chain code + 33 key
+  if (bytes.length !== 82) throw new Error("Invalid xpub length");
+  const childNumber =
+    (bytes[9] << 24) | (bytes[10] << 16) | (bytes[11] << 8) | bytes[12];
+  // Remove hardened bit
+  return childNumber - 0x80000000;
+}
+
 // ---------- connection ----------
 
 export type LedgerConnection = {

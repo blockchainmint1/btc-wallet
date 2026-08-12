@@ -23,6 +23,8 @@ import {
   connectLedger,
   deriveAddressesFromXpub,
   findLedgerAddress,
+  getLedgerAccountIndexFromXpub,
+  getLedgerAccountXpubAtIndex,
   ledgerSendNative,
   ledgerSendRaw,
   ledgerSendToken,
