@@ -303,7 +303,13 @@ function WalletPage() {
           onOpenChange={setFinderOpen}
           onFound={(match) => {
             setFinderOpen(false);
+            // If the address lives in a different Ledger Live account, swap
+            // the stored xpub to that account so the wallet derives correctly.
+            if (secret?.kind === "ledger" && secret.value !== match.xpub) {
+              useWalletStore.getState().unlock({ kind: "ledger", value: match.xpub });
+            }
             setIndex(match.addressIndex);
+            toast.success(`Loaded Ledger address at ${match.path}`);
           }}
         />
       )}
