@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.10.2",
+    date: "2026-08-12",
+    changes: [
+      "Ledger derivation path now shows the real account index you're on",
+      "Reset to Ledger account 0 — one-click return to the default address after using a hunted address",
+    ],
+  },
+  {
     version: "v1.10.1",
     date: "2026-08-12",
     changes: [
