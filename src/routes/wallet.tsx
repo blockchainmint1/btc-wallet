@@ -1387,6 +1387,7 @@ function ScanPanel({
     const jobs: Job[] = [];
     const visible = rows.filter((r) => r.tokens.length > 0 || !hideNative);
     for (const row of visible) {
+      if (row.index === 0) continue; // Address 0 is the destination wallet itself
       if (row.address.toLowerCase() === dest) continue;
       for (const t of row.tokens) {
         if (meetsMinUsd(t.token.symbol, t.formatted)) {
@@ -1396,11 +1397,13 @@ function ScanPanel({
     }
     if (!hideNative) {
       for (const row of visible) {
+        if (row.index === 0) continue; // Address 0 is the destination wallet itself
         if (row.address.toLowerCase() === dest) continue;
         if (row.native.raw > 0n) jobs.push({ row, asset: "native" });
       }
     }
     const skipped = visible.reduce((acc, row) => {
+      if (row.index === 0) return acc;
       if (row.address.toLowerCase() === dest) return acc;
       return acc + row.tokens.filter((t) => !meetsMinUsd(t.token.symbol, t.formatted)).length;
     }, 0);
