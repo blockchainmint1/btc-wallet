@@ -17,6 +17,7 @@ import { showTxSuccess } from "@/components/wallet/tx-success-dialog";
 import { Toaster } from "@/components/ui/sonner";
 
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
+import { STABLE_SYMBOLS } from "@/lib/wallet/scan";
 import { useCustomTokens } from "@/lib/wallet/custom-tokens";
 import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/wallet/hd";
 import {
@@ -1233,6 +1234,7 @@ function ScanPanel({
   const [sweepingKey, setSweepingKey] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [hideNative, setHideNative] = useState(true);
+  const [minUsd, setMinUsd] = useState("1");
 
   const addresses = useMemo(() => {
     if (secret.kind === "mnemonic") return deriveAddresses(secret.value, scanCount, 0);
@@ -1355,6 +1357,25 @@ function ScanPanel({
     }
   }
 
+  const knownStables = useMemo(
+    () => new Set(STABLE_SYMBOLS[chainId] ?? []),
+    [chainId],
+  );
+
+  function tokenUsdValue(symbol: string, formatted: string): number | null {
+    if (!knownStables.has(symbol)) return null;
+    const n = Number(formatted);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function meetsMinUsd(symbol: string, formatted: string): boolean {
+    const threshold = Number(minUsd);
+    if (!Number.isFinite(threshold) || threshold <= 0) return true;
+    const value = tokenUsdValue(symbol, formatted);
+    if (value === null) return true; // unknown price: don't block
+    return value >= threshold;
+  }
+
   async function sweepAll() {
     if (!/^0x[a-fA-F0-9]{40}$/.test(destination.trim())) {
       toast.error("Set a valid destination address first");
@@ -1367,7 +1388,11 @@ function ScanPanel({
     const visible = rows.filter((r) => r.tokens.length > 0 || !hideNative);
     for (const row of visible) {
       if (row.address.toLowerCase() === dest) continue;
-      for (const t of row.tokens) jobs.push({ row, asset: t.token });
+      for (const t of row.tokens) {
+        if (meetsMinUsd(t.token.symbol, t.formatted)) {
+          jobs.push({ row, asset: t.token });
+        }
+      }
     }
     if (!hideNative) {
       for (const row of visible) {
@@ -1375,12 +1400,17 @@ function ScanPanel({
         if (row.native.raw > 0n) jobs.push({ row, asset: "native" });
       }
     }
+    const skipped = visible.reduce((acc, row) => {
+      if (row.address.toLowerCase() === dest) return acc;
+      return acc + row.tokens.filter((t) => !meetsMinUsd(t.token.symbol, t.formatted)).length;
+    }, 0);
     if (jobs.length === 0) {
       toast.info("Nothing to sweep");
       return;
     }
     const ledgerNote = isLedger ? `\n\nYou will be prompted on your Ledger for each transaction.` : "";
-    if (!confirm(`Sweep ALL ${jobs.length} balance${jobs.length === 1 ? "" : "s"} → ${destination}?${ledgerNote}\n\nFailures will be skipped and reported at the end.`)) {
+    const skipNote = skipped > 0 ? `\n\n${skipped} token balance${skipped === 1 ? "" : "s"} below $${minUsd} will be skipped.` : "";
+    if (!confirm(`Sweep ${jobs.length} balance${jobs.length === 1 ? "" : "s"} ≥ $${minUsd} → ${destination}?${ledgerNote}${skipNote}\n\nFailures will be skipped and reported at the end.`)) {
       return;
     }
     let ok = 0;
@@ -1459,18 +1489,32 @@ function ScanPanel({
 
       {rows.length > 0 && (
         <div className="mt-6 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
               {rows.filter((r) => r.tokens.length > 0 || !hideNative).length} address{rows.filter((r) => r.tokens.length > 0 || !hideNative).length === 1 ? "" : "es"} with balance
             </div>
-            <Button
-              size="sm"
-              onClick={sweepAll}
-              disabled={sweepingKey !== null}
-              className="font-mono"
-            >
-              {sweepingKey !== null ? (status || "Sweeping…") : "Sweep All"}
-            </Button>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <Label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground whitespace-nowrap">Min $</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={minUsd}
+                  onChange={(e) => setMinUsd(e.target.value)}
+                  className="w-20 font-mono"
+                  title="Known stablecoin balances below this USD amount will be skipped by Sweep All"
+                />
+              </div>
+              <Button
+                size="sm"
+                onClick={sweepAll}
+                disabled={sweepingKey !== null}
+                className="font-mono"
+              >
+                {sweepingKey !== null ? (status || "Sweeping…") : "Sweep All"}
+              </Button>
+            </div>
           </div>
 
           {rows.filter((r) => r.tokens.length > 0 || !hideNative).map((row) => (
