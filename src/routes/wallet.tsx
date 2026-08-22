@@ -1489,18 +1489,32 @@ function ScanPanel({
 
       {rows.length > 0 && (
         <div className="mt-6 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
               {rows.filter((r) => r.tokens.length > 0 || !hideNative).length} address{rows.filter((r) => r.tokens.length > 0 || !hideNative).length === 1 ? "" : "es"} with balance
             </div>
-            <Button
-              size="sm"
-              onClick={sweepAll}
-              disabled={sweepingKey !== null}
-              className="font-mono"
-            >
-              {sweepingKey !== null ? (status || "Sweeping…") : "Sweep All"}
-            </Button>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <Label className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground whitespace-nowrap">Min $</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={minUsd}
+                  onChange={(e) => setMinUsd(e.target.value)}
+                  className="w-20 font-mono"
+                  title="Known stablecoin balances below this USD amount will be skipped by Sweep All"
+                />
+              </div>
+              <Button
+                size="sm"
+                onClick={sweepAll}
+                disabled={sweepingKey !== null}
+                className="font-mono"
+              >
+                {sweepingKey !== null ? (status || "Sweeping…") : "Sweep All"}
+              </Button>
+            </div>
           </div>
 
           {rows.filter((r) => r.tokens.length > 0 || !hideNative).map((row) => (
