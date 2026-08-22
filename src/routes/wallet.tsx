@@ -17,6 +17,7 @@ import { showTxSuccess } from "@/components/wallet/tx-success-dialog";
 import { Toaster } from "@/components/ui/sonner";
 
 import { CHAIN_LIST, CHAINS, type ChainId, type TokenInfo } from "@/lib/wallet/chains";
+import { STABLE_SYMBOLS } from "@/lib/wallet/scan";
 import { useCustomTokens } from "@/lib/wallet/custom-tokens";
 import { deriveAddresses, derivePrivateKey, xpubFromMnemonic } from "@/lib/wallet/hd";
 import {
