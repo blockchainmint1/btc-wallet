@@ -1357,6 +1357,25 @@ function ScanPanel({
     }
   }
 
+  const knownStables = useMemo(
+    () => new Set(STABLE_SYMBOLS[chainId] ?? []),
+    [chainId],
+  );
+
+  function tokenUsdValue(symbol: string, formatted: string): number | null {
+    if (!knownStables.has(symbol)) return null;
+    const n = Number(formatted);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function meetsMinUsd(symbol: string, formatted: string): boolean {
+    const threshold = Number(minUsd);
+    if (!Number.isFinite(threshold) || threshold <= 0) return true;
+    const value = tokenUsdValue(symbol, formatted);
+    if (value === null) return true; // unknown price: don't block
+    return value >= threshold;
+  }
+
   async function sweepAll() {
     if (!/^0x[a-fA-F0-9]{40}$/.test(destination.trim())) {
       toast.error("Set a valid destination address first");
