@@ -14,10 +14,19 @@ const LEGACY_FLOOR_WEI: Partial<Record<ChainId, bigint>> = {
   bsc: 1_000_000_000n,
 };
 
-/** Minimum priority fee (wei) per chain for EIP-1559 txs. */
+/**
+ * Minimum priority fee (wei) per chain for EIP-1559 txs.
+ * Alchemy/eth_maxPriorityFeePerGas frequently returns 0, which produces
+ * txs no builder will ever include. Always tip something.
+ */
 const MIN_PRIORITY_WEI: Partial<Record<ChainId, bigint>> = {
-  polygon: 30_000_000_000n,
+  ethereum: 1_000_000_000n, // 1 gwei
+  polygon: 30_000_000_000n, // 30 gwei
+  base: 10_000_000n, // 0.01 gwei
 };
+
+/** Fallback tip for any EIP-1559 chain without an explicit floor. */
+const DEFAULT_MIN_PRIORITY_WEI = 100_000_000n; // 0.1 gwei
 
 
 export type FeeFields =
