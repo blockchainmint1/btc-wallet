@@ -1409,7 +1409,8 @@ function ScanPanel({
       return;
     }
     const ledgerNote = isLedger ? `\n\nYou will be prompted on your Ledger for each transaction.` : "";
-    if (!confirm(`Sweep ALL ${jobs.length} balance${jobs.length === 1 ? "" : "s"} → ${destination}?${ledgerNote}\n\nFailures will be skipped and reported at the end.`)) {
+    const skipNote = skipped > 0 ? `\n\n${skipped} token balance${skipped === 1 ? "" : "s"} below $${minUsd} will be skipped.` : "";
+    if (!confirm(`Sweep ${jobs.length} balance${jobs.length === 1 ? "" : "s"} ≥ $${minUsd} → ${destination}?${ledgerNote}${skipNote}\n\nFailures will be skipped and reported at the end.`)) {
       return;
     }
     let ok = 0;
