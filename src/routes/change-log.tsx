@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.10.4",
+    date: "2026-08-22",
+    changes: [
+      "Fixed stuck transactions: EIP-1559 fees never send a zero priority fee again (minimum tip per chain)",
+      "Fee cap is now derived from the live block base fee (2x base + tip) instead of trusting the RPC's estimate",
+    ],
+  },
+  {
     version: "v1.10.3",
     date: "2026-08-22",
     changes: [
