@@ -12,6 +12,14 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.10.3",
+    date: "2026-08-22",
+    changes: [
+      "Scan & Sweep: set a minimum USD threshold next to Sweep All (default $1) so tiny token balances are skipped",
+      "Minimum applies to known stablecoins; other tokens still show their individual Sweep buttons",
+    ],
+  },
+  {
     version: "v1.10.2",
     date: "2026-08-12",
     changes: [
