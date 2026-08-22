@@ -1388,7 +1388,11 @@ function ScanPanel({
     const visible = rows.filter((r) => r.tokens.length > 0 || !hideNative);
     for (const row of visible) {
       if (row.address.toLowerCase() === dest) continue;
-      for (const t of row.tokens) jobs.push({ row, asset: t.token });
+      for (const t of row.tokens) {
+        if (meetsMinUsd(t.token.symbol, t.formatted)) {
+          jobs.push({ row, asset: t.token });
+        }
+      }
     }
     if (!hideNative) {
       for (const row of visible) {
@@ -1396,6 +1400,10 @@ function ScanPanel({
         if (row.native.raw > 0n) jobs.push({ row, asset: "native" });
       }
     }
+    const skipped = visible.reduce((acc, row) => {
+      if (row.address.toLowerCase() === dest) return acc;
+      return acc + row.tokens.filter((t) => !meetsMinUsd(t.token.symbol, t.formatted)).length;
+    }, 0);
     if (jobs.length === 0) {
       toast.info("Nothing to sweep");
       return;
