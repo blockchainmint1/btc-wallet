@@ -1,6 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-const UPSTREAM = "https://rpc.zerochill.com";
+const FALLBACK_UPSTREAM = "https://rpc.zerochill.com";
+
+function upstreamRequest(): { url: string; headers: Record<string, string> } {
+  const url = process.env["ZCU_RPC_URL"] || FALLBACK_UPSTREAM;
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const user = process.env["ZCU_RPC_USER"];
+  const pass = process.env["ZCU_RPC_PASS"];
+  if (user && pass) {
+    headers["Authorization"] = "Basic " + btoa(`${user}:${pass}`);
+  }
+  return { url, headers };
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -16,9 +27,10 @@ export const Route = createFileRoute("/api/public/zerochill-rpc")({
       POST: async ({ request }) => {
         try {
           const body = await request.text();
-          const upstream = await fetch(UPSTREAM, {
+          const { url, headers } = upstreamRequest();
+          const upstream = await fetch(url, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body,
           });
           const text = await upstream.text();
