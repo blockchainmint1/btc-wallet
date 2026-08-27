@@ -27,9 +27,10 @@ export const Route = createFileRoute("/api/public/zerochill-rpc")({
       POST: async ({ request }) => {
         try {
           const body = await request.text();
-          const upstream = await fetch(UPSTREAM, {
+          const { url, headers } = upstreamRequest();
+          const upstream = await fetch(url, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body,
           });
           const text = await upstream.text();
