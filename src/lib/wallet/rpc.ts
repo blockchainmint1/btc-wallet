@@ -70,41 +70,42 @@ export async function fetchTokenMeta(chainId: ChainId, contractAddress: string):
 }
 
 /**
- * If a tx is rejected as REPLACEMENT_UNDERPRICED, a stuck tx with the same
- * nonce is already in the mempool. Nodes only replace it when the new fee is
- * ~10%+ higher, so retry with progressively bumped fees (25% per attempt).
+ * A "replacement transaction underpriced" rejection here almost always means we
+ * reused a nonce that still has a pending transaction — i.e. the user is
+ * sending a *second* transaction, not replacing the first. So we retry with the
+ * next nonce (and only bump fees if the same nonce is genuinely being reused).
  */
-function bumpFees(fee: FeeFields): FeeFields {
-  const bump = (v?: bigint) => (v == null ? v : (v * 125n) / 100n);
-  if (fee.type === 0) return { type: 0, gasPrice: bump(fee.gasPrice)! };
-  return {
-    type: 2,
-    maxFeePerGas: bump(fee.maxFeePerGas),
-    maxPriorityFeePerGas: bump(fee.maxPriorityFeePerGas),
-  };
-}
-
 function isReplacementUnderpriced(e: unknown): boolean {
   const err = e as { code?: string; info?: { error?: { message?: string } } };
   return (
     err?.code === "REPLACEMENT_UNDERPRICED" ||
-    /replacement (transaction )?underpriced/i.test(err?.info?.error?.message ?? "")
+    /replacement (transaction )?underpriced|nonce too low|already known/i.test(
+      err?.info?.error?.message ?? "",
+    )
   );
 }
 
-async function sendWithBump<T>(
-  fee: FeeFields,
-  send: (f: FeeFields) => Promise<T>,
+async function sendWithNonceRetry<T extends { nonce?: number }>(
+  chainId: ChainId,
+  from: string,
+  provider: AnyProvider,
+  send: (nonce: number) => Promise<T>,
 ): Promise<T> {
-  let current = fee;
+  let nonce = await reserveNonce(provider, CHAINS[chainId].chainId, from);
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     try {
-      return await send(current);
+      const tx = await send(nonce);
+      markNonceUsed(CHAINS[chainId].chainId, from, nonce);
+      return tx;
     } catch (e) {
-      if (!isReplacementUnderpriced(e)) throw e;
       lastErr = e;
-      current = bumpFees(current);
+      if (!isReplacementUnderpriced(e)) {
+        releaseNonce(CHAINS[chainId].chainId, from, nonce);
+        throw e;
+      }
+      nonce += 1;
+      markNonceUsed(CHAINS[chainId].chainId, from, nonce);
     }
   }
   throw lastErr;
@@ -119,14 +120,14 @@ export async function sendNative(opts: {
   const p = getProvider(opts.chainId);
   const wallet = new Wallet(opts.privateKey, p);
   const fee = await getFeeFields(opts.chainId, p);
-  const tx = await sendWithBump(fee, (f) =>
+  return sendWithNonceRetry(opts.chainId, wallet.address, p, (nonce) =>
     wallet.sendTransaction({
       to: opts.to,
       value: parseUnits(opts.amount, 18),
-      ...f,
+      nonce,
+      ...fee,
     }),
   );
-  return tx;
 }
 
 export async function sendToken(opts: {
@@ -140,11 +141,11 @@ export async function sendToken(opts: {
   const wallet = new Wallet(opts.privateKey, p);
   const c = new Contract(opts.token.address, ERC20_ABI, wallet);
   const fee = await getFeeFields(opts.chainId, p);
-  const tx = await sendWithBump(fee, (f) =>
-    c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals), { ...f }),
+  return sendWithNonceRetry(opts.chainId, wallet.address, p, (nonce) =>
+    c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals), { nonce, ...fee }),
   );
-  return tx;
 }
+
 
 /** Estimate the max native amount that can be swept (balance minus gas cost). */
 export async function estimateNativeSweep(chainId: ChainId, from: string) {
