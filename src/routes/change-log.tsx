@@ -12,6 +12,15 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.10.5",
+    date: "2026-08-28",
+    changes: [
+      "Back-to-back sends no longer collide: every transaction reserves its own nonce, tracked locally in case the node under-reports pending transactions",
+      "A \"replacement transaction underpriced\" rejection now retries on the next nonce (a new transaction) instead of overwriting the pending one",
+      "Applies to private-key sends, Ledger sends, and Multi-Send",
+    ],
+  },
+  {
     version: "v1.10.4",
     date: "2026-08-22",
     changes: [
