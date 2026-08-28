@@ -6,6 +6,7 @@ import type { ChainId } from "./chains";
 import { CHAINS } from "./chains";
 import { getProvider } from "./rpc";
 import { getFeeFields } from "./fees";
+import { reserveNonce } from "./nonce";
 
 const DISPERSE_ADDRESS = "0xD152f549545093347A162Dce210e7293f1452150";
 
@@ -52,7 +53,7 @@ export async function buildDisperseEtherTx(input: DisperseInput): Promise<Transa
   const value = input.values.reduce((a, b) => a + b, 0n);
 
   const [nonce, fee, gasLimit] = await Promise.all([
-    provider.getTransactionCount(input.from),
+    reserveNonce(provider, chain.chainId, input.from),
     getFeeFields(input.chainId, provider),
     provider.estimateGas({ from: input.from, to: address, value, data }),
   ]);

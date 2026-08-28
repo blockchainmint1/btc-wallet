@@ -192,6 +192,7 @@ import type { ChainId, TokenInfo } from "./chains";
 import { CHAINS } from "./chains";
 import { getProvider } from "./rpc";
 import { getFeeFields } from "./fees";
+import { reserveNonce } from "./nonce";
 
 export const LEDGER_ACCOUNT_PATH = "44'/60'/0'";
 export const LEDGER_PARENT_PATH = "44'/60'";
