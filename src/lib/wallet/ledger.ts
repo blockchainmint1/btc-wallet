@@ -192,6 +192,7 @@ import type { ChainId, TokenInfo } from "./chains";
 import { CHAINS } from "./chains";
 import { getProvider } from "./rpc";
 import { getFeeFields } from "./fees";
+import { reserveNonce } from "./nonce";
 
 export const LEDGER_ACCOUNT_PATH = "44'/60'/0'";
 export const LEDGER_PARENT_PATH = "44'/60'";
@@ -435,10 +436,11 @@ async function buildTx(opts: {
   data: string;
 }): Promise<Transaction> {
   const [nonce, fee, gasLimit] = await Promise.all([
-    opts.provider.getTransactionCount(opts.from),
+    reserveNonce(opts.provider, opts.chainId, opts.from),
     getFeeFields(opts.chainKey, opts.provider),
     opts.provider.estimateGas({ from: opts.from, to: opts.to, value: opts.value, data: opts.data }),
   ]);
+
   const tx = Transaction.from({
     to: opts.to,
     value: opts.value,
