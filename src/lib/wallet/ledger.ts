@@ -435,10 +435,11 @@ async function buildTx(opts: {
   data: string;
 }): Promise<Transaction> {
   const [nonce, fee, gasLimit] = await Promise.all([
-    opts.provider.getTransactionCount(opts.from),
+    reserveNonce(opts.provider, opts.chainId0 ?? opts.chainId1, opts.from),
     getFeeFields(opts.chainKey, opts.provider),
     opts.provider.estimateGas({ from: opts.from, to: opts.to, value: opts.value, data: opts.data }),
   ]);
+
   const tx = Transaction.from({
     to: opts.to,
     value: opts.value,
