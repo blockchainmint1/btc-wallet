@@ -69,6 +69,47 @@ export async function fetchTokenMeta(chainId: ChainId, contractAddress: string):
   return { symbol, name, address: contractAddress, decimals: Number(decimals) };
 }
 
+/**
+ * If a tx is rejected as REPLACEMENT_UNDERPRICED, a stuck tx with the same
+ * nonce is already in the mempool. Nodes only replace it when the new fee is
+ * ~10%+ higher, so retry with progressively bumped fees (25% per attempt).
+ */
+function bumpFees(fee: FeeFields): FeeFields {
+  const bump = (v?: bigint) => (v == null ? v : (v * 125n) / 100n);
+  if (fee.type === 0) return { type: 0, gasPrice: bump(fee.gasPrice)! };
+  return {
+    type: 2,
+    maxFeePerGas: bump(fee.maxFeePerGas),
+    maxPriorityFeePerGas: bump(fee.maxPriorityFeePerGas),
+  };
+}
+
+function isReplacementUnderpriced(e: unknown): boolean {
+  const err = e as { code?: string; info?: { error?: { message?: string } } };
+  return (
+    err?.code === "REPLACEMENT_UNDERPRICED" ||
+    /replacement (transaction )?underpriced/i.test(err?.info?.error?.message ?? "")
+  );
+}
+
+async function sendWithBump(
+  fee: FeeFields,
+  send: (f: FeeFields) => Promise<unknown>,
+): Promise<unknown> {
+  let current = fee;
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await send(current);
+    } catch (e) {
+      if (!isReplacementUnderpriced(e)) throw e;
+      lastErr = e;
+      current = bumpFees(current);
+    }
+  }
+  throw lastErr;
+}
+
 export async function sendNative(opts: {
   chainId: ChainId;
   privateKey: string;
@@ -78,11 +119,13 @@ export async function sendNative(opts: {
   const p = getProvider(opts.chainId);
   const wallet = new Wallet(opts.privateKey, p);
   const fee = await getFeeFields(opts.chainId, p);
-  const tx = await wallet.sendTransaction({
-    to: opts.to,
-    value: parseUnits(opts.amount, 18),
-    ...fee,
-  });
+  const tx = await sendWithBump(fee, (f) =>
+    wallet.sendTransaction({
+      to: opts.to,
+      value: parseUnits(opts.amount, 18),
+      ...f,
+    }),
+  );
   return tx;
 }
 
@@ -97,7 +140,9 @@ export async function sendToken(opts: {
   const wallet = new Wallet(opts.privateKey, p);
   const c = new Contract(opts.token.address, ERC20_ABI, wallet);
   const fee = await getFeeFields(opts.chainId, p);
-  const tx = await c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals), { ...fee });
+  const tx = await sendWithBump(fee, (f) =>
+    c.transfer(opts.to, parseUnits(opts.amount, opts.token.decimals), { ...f }),
+  );
   return tx;
 }
 
