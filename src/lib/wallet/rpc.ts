@@ -92,10 +92,10 @@ function isReplacementUnderpriced(e: unknown): boolean {
   );
 }
 
-async function sendWithBump(
+async function sendWithBump<T>(
   fee: FeeFields,
-  send: (f: FeeFields) => Promise<unknown>,
-): Promise<unknown> {
+  send: (f: FeeFields) => Promise<T>,
+): Promise<T> {
   let current = fee;
   let lastErr: unknown;
   for (let attempt = 0; attempt < 4; attempt++) {
