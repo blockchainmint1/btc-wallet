@@ -224,10 +224,16 @@ export function BridgePanel({
           const current: bigint = await c.allowance(from, quote.estimate.approvalAddress);
           const required = BigInt(quote.estimate.fromAmount);
           if (current < required) {
+            if (current > 0n) {
+              setStatus("Resetting existing allowance…");
+              const zeroTx = await c.approve(quote.estimate.approvalAddress, 0n);
+              await zeroTx.wait();
+            }
             setStatus("Sending approval…");
             const approveTx = await c.approve(quote.estimate.approvalAddress, required);
             await approveTx.wait();
           }
+
         }
         setStatus("Broadcasting bridge transaction…");
         const tx = await wallet.sendTransaction({
