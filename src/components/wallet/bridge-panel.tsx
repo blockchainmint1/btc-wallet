@@ -184,6 +184,17 @@ export function BridgePanel({
           if (current < required) {
             setStatus("Connecting to Ledger for approval…");
             const { eth } = await connectLedger();
+            if (current > 0n) {
+              // USDT-style tokens revert unless allowance is cleared first.
+              setStatus("Reset allowance on device…");
+              const zeroTx = await ledgerSendRaw({
+                eth, index: ledgerIndex!, chainId: fromChain,
+                to: fromAsset.token.address, value: 0n,
+                data: c.interface.encodeFunctionData("approve", [quote.estimate.approvalAddress, 0n]),
+              });
+              setStatus("Waiting for reset to confirm…");
+              await zeroTx.wait();
+            }
             const data = c.interface.encodeFunctionData("approve", [quote.estimate.approvalAddress, required]);
             setStatus("Approve on device…");
             const approveTx = await ledgerSendRaw({
@@ -193,6 +204,7 @@ export function BridgePanel({
             setStatus("Waiting for approval to confirm…");
             await approveTx.wait();
           }
+
         }
         setStatus("Connecting to Ledger for bridge…");
         const { eth } = await connectLedger();
