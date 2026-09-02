@@ -162,6 +162,18 @@ export function SwapPanel({
             setStatus("Connecting to Ledger for approval…");
             const { eth } = await connectLedger();
             const iface = c.interface;
+            // Tokens like USDT revert on approve() when a non-zero allowance
+            // is already set — reset to 0 first.
+            if (current > 0n) {
+              setStatus("Reset allowance on device…");
+              const zeroTx = await ledgerSendRaw({
+                eth, index: ledgerIndex!, chainId,
+                to: fromAsset.token.address, value: 0n,
+                data: iface.encodeFunctionData("approve", [quote.estimate.approvalAddress, 0n]),
+              });
+              setStatus("Waiting for reset to confirm…");
+              await zeroTx.wait();
+            }
             const data = iface.encodeFunctionData("approve", [quote.estimate.approvalAddress, required]);
             setStatus("Approve on device…");
             const approveTx = await ledgerSendRaw({
@@ -172,6 +184,7 @@ export function SwapPanel({
             await approveTx.wait();
           }
         }
+
         setStatus("Connecting to Ledger for swap…");
         const { eth } = await connectLedger();
         setStatus("Confirm swap on device…");
@@ -192,10 +205,17 @@ export function SwapPanel({
           const current: bigint = await c.allowance(from, quote.estimate.approvalAddress);
           const required = BigInt(quote.estimate.fromAmount);
           if (current < required) {
+            if (current > 0n) {
+              // USDT-style tokens revert unless allowance is cleared first.
+              setStatus("Resetting existing allowance…");
+              const zeroTx = await c.approve(quote.estimate.approvalAddress, 0n);
+              await zeroTx.wait();
+            }
             setStatus("Sending approval…");
             const approveTx = await c.approve(quote.estimate.approvalAddress, required);
             await approveTx.wait();
           }
+
         }
 
         setStatus("Broadcasting swap…");
