@@ -12,6 +12,15 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v1.10.6",
+    date: "2026-09-02",
+    changes: [
+      "Fixed swap/bridge failures with USDT and similar tokens: an existing non-zero allowance is now cleared to 0 before setting the new one",
+      "Applies to both private-key and Ledger signing paths",
+    ],
+  },
+  {
+
     version: "v1.10.5",
     date: "2026-08-28",
     changes: [
