@@ -143,6 +143,20 @@ function WalletPage() {
             {mask(`${satsToBtc(total)} BTC`)}
           </h1>
           <p className="font-mono text-xs text-muted-foreground">{mask(formatSats(total))}</p>
+          {usdValue !== null ? (
+            <p className="mt-1 font-mono text-xs text-muted-foreground">
+              {mask(usdValue.toLocaleString("en-US", { style: "currency", currency: "USD" }))}
+              {price?.change24h != null ? (
+                <span className={price.change24h >= 0 ? "ml-2 text-primary" : "ml-2 text-destructive"}>
+                  {price.change24h >= 0 ? "+" : ""}
+                  {price.change24h.toFixed(2)}% 24h
+                </span>
+              ) : null}
+              <span className="ml-2">
+                · 1 BTC = {price!.usd.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })}
+              </span>
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" size="sm" onClick={() => setHideBalances(!hideBalances)}>
