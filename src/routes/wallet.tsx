@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, Eye, EyeOff, LockKeyhole, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import { ledgerSignTx, verifyLedgerAddress } from "@/lib/btc/ledger";
 import { useWalletStore } from "@/lib/btc/store";
 import { broadcast, buildAndSign, collectUtxos, mnemonicSigner, type OwnedUtxo } from "@/lib/btc/tx";
 import { formatSats, parseAmount, satsToBtc } from "@/lib/btc/units";
+import { btcPrice } from "@/lib/btc/price.functions";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
@@ -66,8 +68,33 @@ function WalletPage() {
   const [loading, setLoading] = useState(false);
   const [receiveIndex, setReceiveIndex] = useState(0);
   const [qr, setQr] = useState<string | null>(null);
+  const [price, setPrice] = useState<{ usd: number; change24h: number | null } | null>(null);
+
+  const getPrice = useServerFn(btcPrice);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      getPrice()
+        .then((p) => {
+          if (alive && p.usd > 0) setPrice(p);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const id = setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [getPrice]);
 
   const total = utxos.reduce((s, u) => s + BigInt(u.value), 0n);
+
+  const usdValue =
+    price && price.usd > 0
+      ? (Number(total) / 1e8) * price.usd
+      : null;
 
   const refresh = useCallback(async () => {
     if (!secret) return;
@@ -116,6 +143,20 @@ function WalletPage() {
             {mask(`${satsToBtc(total)} BTC`)}
           </h1>
           <p className="font-mono text-xs text-muted-foreground">{mask(formatSats(total))}</p>
+          {usdValue !== null ? (
+            <p className="mt-1 font-mono text-xs text-muted-foreground">
+              {mask(usdValue.toLocaleString("en-US", { style: "currency", currency: "USD" }))}
+              {price?.change24h != null ? (
+                <span className={price.change24h >= 0 ? "ml-2 text-primary" : "ml-2 text-destructive"}>
+                  {price.change24h >= 0 ? "+" : ""}
+                  {price.change24h.toFixed(2)}% 24h
+                </span>
+              ) : null}
+              <span className="ml-2">
+                · 1 BTC = {price!.usd.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })}
+              </span>
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="ghost" size="sm" onClick={() => setHideBalances(!hideBalances)}>
