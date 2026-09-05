@@ -118,7 +118,12 @@ export function LightningPanel() {
       setDecoded(null);
       void refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      toast.error(
+        /insufficient_balance|insufficient balance/i.test(msg)
+          ? "Our node doesn't have enough sats in an open channel to send this payment yet."
+          : msg,
+      );
     } finally {
       setPaying(false);
     }
