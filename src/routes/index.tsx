@@ -1,23 +1,32 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { SiteHeader } from "@/components/site-header";
+import { Bitcoin, Zap } from "lucide-react";
+import { toast } from "sonner";
+
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { decryptString } from "@/lib/wallet/crypto";
-import { deserializeSecret } from "@/lib/wallet/secret";
-import { loadEncryptedSeed } from "@/lib/wallet/storage";
-import { useWalletStore } from "@/lib/wallet/store";
+import { decryptString } from "@/lib/btc/crypto";
+import { getLedgerXpub } from "@/lib/btc/ledger";
+import { deserializeSecret } from "@/lib/btc/secret";
+import { loadEncryptedSeed } from "@/lib/btc/storage";
+import { useWalletStore } from "@/lib/btc/store";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Vault — Multi-chain EVM Wallet" },
-      { name: "description", content: "Self-custody browser wallet for Ethereum, BSC, and Base. Reveal your xpub, derive addresses, view balances, send tokens." },
-      { property: "og:title", content: "Vault — Multi-chain EVM Wallet" },
-      { property: "og:description", content: "Self-custody browser wallet for Ethereum, BSC, and Base." },
+      { title: "Sats — Bitcoin & Lightning Wallet" },
+      {
+        name: "description",
+        content:
+          "Self-custody Bitcoin wallet in your browser. Native segwit keys you control, plus instant Lightning payments through our own node.",
+      },
+      { property: "og:title", content: "Sats — Bitcoin & Lightning Wallet" },
+      { property: "og:description", content: "Your keys on-chain, instant Lightning payments through our own node." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Home,
@@ -42,8 +51,7 @@ function Home() {
     try {
       const blob = loadEncryptedSeed();
       if (!blob) throw new Error("No wallet found");
-      const plaintext = await decryptString(blob, password);
-      unlock(deserializeSecret(plaintext));
+      unlock(deserializeSecret(await decryptString(blob, password)));
       navigate({ to: "/wallet" });
     } catch {
       setErr("Wrong password");
@@ -52,74 +60,84 @@ function Home() {
     }
   }
 
+  async function connectLedger() {
+    try {
+      const xpub = await getLedgerXpub(0);
+      unlock({ kind: "ledger", value: xpub });
+      navigate({ to: "/wallet" });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-16">
-        <h1 className="font-mono text-4xl font-bold tracking-tight md:text-6xl">
-          A self-custody wallet that lives in your browser.
-        </h1>
-        <p className="mt-6 max-w-2xl text-muted-foreground">
-          BIP39 seed, BIP44 derivation (m/44'/60'/0'), reveal your account xpub, derive addresses, send native and ERC-20 tokens on Ethereum, BSC, and Base. Encrypted with your password. Keys never leave this device.
-        </p>
+    <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-16">
+      <h1 className="font-mono text-4xl font-bold tracking-tight md:text-6xl">
+        Bitcoin you hold. Lightning that moves.
+      </h1>
+      <p className="mt-6 max-w-2xl text-muted-foreground">
+        A self-custody Bitcoin wallet that lives in your browser — BIP39 seed, native segwit addresses
+        (m/84'/0'/0'), encrypted with your password, keys never leaving this device. Lightning payments route
+        through our own node, so sending and receiving is instant.
+      </p>
 
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
-          {hasWallet ? (
-            <Card className="border-primary p-6 md:col-span-3">
-              <form onSubmit={doUnlock} className="flex flex-col gap-4 md:flex-row md:items-end">
-                <div className="flex-1">
-                  <Label htmlFor="pw" className="font-mono text-xs uppercase tracking-widest">Unlock existing wallet</Label>
-                  <Input
-                    id="pw"
-                    type="password"
-                    placeholder="Password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="mt-2 font-mono"
-                    autoFocus
-                  />
-                  {err && <p className="mt-2 text-sm text-destructive">{err}</p>}
-                </div>
-                <Button type="submit" disabled={unlocking || !password} className="font-mono">
-                  {unlocking ? "Decrypting…" : "Unlock →"}
-                </Button>
-              </form>
-            </Card>
-          ) : null}
+      <div className="mt-12 grid gap-4 md:grid-cols-3">
+        {hasWallet ? (
+          <Card className="border-primary p-6 md:col-span-3">
+            <form onSubmit={doUnlock} className="flex flex-col gap-4 md:flex-row md:items-end">
+              <div className="flex-1">
+                <Label htmlFor="pw" className="font-mono text-xs uppercase tracking-widest">
+                  Unlock existing wallet
+                </Label>
+                <Input
+                  id="pw"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Password"
+                  className="mt-2"
+                />
+              </div>
+              <Button type="submit" disabled={unlocking || !password}>
+                {unlocking ? "Unlocking…" : "Unlock"}
+              </Button>
+            </form>
+            {err ? <p className="mt-3 font-mono text-xs text-destructive">{err}</p> : null}
+          </Card>
+        ) : null}
 
-          <Link to="/onboarding/create">
-            <Card className="h-full cursor-pointer p-6 transition-colors hover:border-primary">
-              <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">01</div>
-              <div className="mt-3 text-xl font-semibold">Create new wallet</div>
-              <p className="mt-2 text-sm text-muted-foreground">Generate a fresh 12-word seed in your browser. You'll back it up.</p>
-            </Card>
-          </Link>
-
-          <Link to="/onboarding/import">
-            <Card className="h-full cursor-pointer p-6 transition-colors hover:border-primary">
-              <div className="font-mono text-xs uppercase tracking-widest text-muted-foreground">02</div>
-              <div className="mt-3 text-xl font-semibold">Import seed or key</div>
-              <p className="mt-2 text-sm text-muted-foreground">Restore from a BIP39 mnemonic or a raw Ethereum private key.</p>
-            </Card>
-          </Link>
-
-          <Link to="/ledger">
-            <Card className="h-full cursor-pointer border-primary/40 p-6 transition-colors hover:border-primary">
-              <div className="font-mono text-xs uppercase tracking-widest text-primary">03</div>
-              <div className="mt-3 text-xl font-semibold">Connect Ledger</div>
-              <p className="mt-2 text-sm text-muted-foreground">Read xpub and sign on-device via WebHID. Your seed never leaves the hardware.</p>
-            </Card>
-          </Link>
-        </div>
-
-        <div className="mt-16 rounded border border-destructive/40 bg-destructive/5 p-5 text-sm">
-          <div className="font-mono text-xs uppercase tracking-widest text-destructive">Warning</div>
-          <p className="mt-2 text-muted-foreground">
-            This is an experimental self-custody wallet. If you lose your password or clear browser storage without your seed backed up, your funds are unrecoverable. Don't use it for large amounts.
+        <Card className="p-6">
+          <Bitcoin className="h-5 w-5 text-primary" />
+          <h2 className="mt-3 font-mono text-sm uppercase tracking-widest">Create a wallet</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Generate a new 12-word recovery phrase and start receiving bitcoin in seconds.
           </p>
-        </div>
-      </main>
+          <Button asChild className="mt-4">
+            <Link to="/onboarding/create">Create</Link>
+          </Button>
+        </Card>
 
+        <Card className="p-6">
+          <Zap className="h-5 w-5 text-primary" />
+          <h2 className="mt-3 font-mono text-sm uppercase tracking-widest">Import a wallet</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Restore from an existing 12 or 24 word recovery phrase.
+          </p>
+          <Button asChild variant="outline" className="mt-4">
+            <Link to="/onboarding/import">Import</Link>
+          </Button>
+        </Card>
 
-    </div>
+        <Card className="p-6">
+          <h2 className="font-mono text-sm uppercase tracking-widest">Use a Ledger</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Open the Bitcoin app on your device and connect over USB — keys stay on the hardware.
+          </p>
+          <Button variant="outline" className="mt-4" onClick={() => void connectLedger()}>
+            Connect Ledger
+          </Button>
+        </Card>
+      </div>
+    </main>
   );
 }

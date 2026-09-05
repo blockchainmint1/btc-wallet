@@ -78,10 +78,13 @@ function TermsPage() {
               Third-party networks
             </h2>
             <p>
-              The Software broadcasts transactions to public blockchains (Ethereum, BNB Smart Chain, Base)
-              via public RPC providers. We do not operate those networks or providers and are not
-              responsible for outages, censorship, reorganizations, or fees.
+              The Software broadcasts transactions to the Bitcoin network via third-party Esplora/mempool
+              data providers, and routes Lightning payments through our Lightning node. We do not operate
+              the Bitcoin network or those data providers and are not responsible for outages, censorship,
+              reorganizations, routing failures, or fees. Lightning balances are held in channels on our
+              node rather than under your own keys.
             </p>
+
           </div>
 
           <div>

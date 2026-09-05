@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { SiteHeader } from "@/components/site-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { CURRENT_VERSION } from "@/lib/version";
 
@@ -12,6 +11,18 @@ type ChangelogEntry = {
 
 const ENTRIES: ChangelogEntry[] = [
   {
+    version: "v2.0.0",
+    date: "2026-09-05",
+    changes: [
+      "Rebuilt as a Bitcoin wallet: BIP84 native segwit (m/84'/0'/0'), self-custody keys encrypted in your browser",
+      "Send, receive and fee-rate control on-chain, with UTXO selection and send-everything support",
+      "Lightning tab powered by our own LND node: create invoices with live settlement, decode and pay invoices, see channel balances and recent activity",
+      "Ledger support for Bitcoin — read the account xpub, verify addresses on device, and sign transactions on the hardware",
+      "Chain data now comes from an Esplora proxy (mempool.space by default, or your own node)",
+      "All EVM chains, swap, bridge and multi-send features removed",
+    ],
+  },
+  {
     version: "v1.10.6",
     date: "2026-09-02",
     changes: [
@@ -20,6 +31,7 @@ const ENTRIES: ChangelogEntry[] = [
     ],
   },
   {
+
 
     version: "v1.10.5",
     date: "2026-08-28",

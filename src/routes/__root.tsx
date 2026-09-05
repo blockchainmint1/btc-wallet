@@ -72,16 +72,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { title: "Sats — Bitcoin & Lightning Wallet" },
+      { name: "description", content: "Self-custody Bitcoin wallet with Lightning payments through our own node." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:title", content: "Sats — Bitcoin & Lightning Wallet" },
+      { property: "og:description", content: "Your keys on-chain, instant Lightning payments." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Lovable App" },
-      { name: "twitter:description", content: "Lovable Generated Project" },
+      { name: "twitter:title", content: "Sats — Bitcoin & Lightning Wallet" },
+      { name: "twitter:description", content: "Your keys on-chain, instant Lightning payments." },
       { name: "google-site-verification", content: "pFhdpWiEXX18KJ4dzCnKh-Voe4lDc2sxRXEXz88JjYE" },
     ],
     links: [
@@ -113,7 +113,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { TxSuccessDialog } from "@/components/wallet/tx-success-dialog";
+import { Toaster } from "@/components/ui/sonner";
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
@@ -123,7 +123,7 @@ function RootComponent() {
       <SiteHeader />
       <Outlet />
       <SiteFooter />
-      <TxSuccessDialog />
+      <Toaster position="top-center" />
     </QueryClientProvider>
   );
 }

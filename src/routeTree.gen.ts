@@ -14,15 +14,12 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ManifestoRouteImport } from './routes/manifesto'
-import { Route as LedgerRouteImport } from './routes/ledger'
 import { Route as ChangeLogRouteImport } from './routes/change-log'
-import { Route as BalancesRouteImport } from './routes/balances'
 import { Route as ApiRouteImport } from './routes/api'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OnboardingImportRouteImport } from './routes/onboarding.import'
 import { Route as OnboardingCreateRouteImport } from './routes/onboarding.create'
-import { Route as ApiPublicZerochillRpcRouteImport } from './routes/api/public/zerochill-rpc'
-import { Route as ApiPublicRpcNetworkRouteImport } from './routes/api/public/rpc/$network'
+import { Route as ApiPublicBtcSplatRouteImport } from './routes/api/public/btc/$'
 
 const WalletRoute = WalletRouteImport.update({
   id: '/wallet',
@@ -49,19 +46,9 @@ const ManifestoRoute = ManifestoRouteImport.update({
   path: '/manifesto',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LedgerRoute = LedgerRouteImport.update({
-  id: '/ledger',
-  path: '/ledger',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ChangeLogRoute = ChangeLogRouteImport.update({
   id: '/change-log',
   path: '/change-log',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BalancesRoute = BalancesRouteImport.update({
-  id: '/balances',
-  path: '/balances',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiRoute = ApiRouteImport.update({
@@ -84,23 +71,16 @@ const OnboardingCreateRoute = OnboardingCreateRouteImport.update({
   path: '/onboarding/create',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicZerochillRpcRoute = ApiPublicZerochillRpcRouteImport.update({
-  id: '/public/zerochill-rpc',
-  path: '/public/zerochill-rpc',
-  getParentRoute: () => ApiRoute,
-} as any)
-const ApiPublicRpcNetworkRoute = ApiPublicRpcNetworkRouteImport.update({
-  id: '/public/rpc/$network',
-  path: '/public/rpc/$network',
+const ApiPublicBtcSplatRoute = ApiPublicBtcSplatRouteImport.update({
+  id: '/public/btc/$',
+  path: '/public/btc/$',
   getParentRoute: () => ApiRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
-  '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
-  '/ledger': typeof LedgerRoute
   '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -108,15 +88,12 @@ export interface FileRoutesByFullPath {
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
-  '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
-  '/api/public/rpc/$network': typeof ApiPublicRpcNetworkRoute
+  '/api/public/btc/$': typeof ApiPublicBtcSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
-  '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
-  '/ledger': typeof LedgerRoute
   '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -124,16 +101,13 @@ export interface FileRoutesByTo {
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
-  '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
-  '/api/public/rpc/$network': typeof ApiPublicRpcNetworkRoute
+  '/api/public/btc/$': typeof ApiPublicBtcSplatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api': typeof ApiRouteWithChildren
-  '/balances': typeof BalancesRoute
   '/change-log': typeof ChangeLogRoute
-  '/ledger': typeof LedgerRoute
   '/manifesto': typeof ManifestoRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -141,17 +115,14 @@ export interface FileRoutesById {
   '/wallet': typeof WalletRoute
   '/onboarding/create': typeof OnboardingCreateRoute
   '/onboarding/import': typeof OnboardingImportRoute
-  '/api/public/zerochill-rpc': typeof ApiPublicZerochillRpcRoute
-  '/api/public/rpc/$network': typeof ApiPublicRpcNetworkRoute
+  '/api/public/btc/$': typeof ApiPublicBtcSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/api'
-    | '/balances'
     | '/change-log'
-    | '/ledger'
     | '/manifesto'
     | '/privacy'
     | '/sitemap.xml'
@@ -159,15 +130,12 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/onboarding/create'
     | '/onboarding/import'
-    | '/api/public/zerochill-rpc'
-    | '/api/public/rpc/$network'
+    | '/api/public/btc/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/api'
-    | '/balances'
     | '/change-log'
-    | '/ledger'
     | '/manifesto'
     | '/privacy'
     | '/sitemap.xml'
@@ -175,15 +143,12 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/onboarding/create'
     | '/onboarding/import'
-    | '/api/public/zerochill-rpc'
-    | '/api/public/rpc/$network'
+    | '/api/public/btc/$'
   id:
     | '__root__'
     | '/'
     | '/api'
-    | '/balances'
     | '/change-log'
-    | '/ledger'
     | '/manifesto'
     | '/privacy'
     | '/sitemap.xml'
@@ -191,16 +156,13 @@ export interface FileRouteTypes {
     | '/wallet'
     | '/onboarding/create'
     | '/onboarding/import'
-    | '/api/public/zerochill-rpc'
-    | '/api/public/rpc/$network'
+    | '/api/public/btc/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiRoute: typeof ApiRouteWithChildren
-  BalancesRoute: typeof BalancesRoute
   ChangeLogRoute: typeof ChangeLogRoute
-  LedgerRoute: typeof LedgerRoute
   ManifestoRoute: typeof ManifestoRoute
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -247,25 +209,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManifestoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ledger': {
-      id: '/ledger'
-      path: '/ledger'
-      fullPath: '/ledger'
-      preLoaderRoute: typeof LedgerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/change-log': {
       id: '/change-log'
       path: '/change-log'
       fullPath: '/change-log'
       preLoaderRoute: typeof ChangeLogRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/balances': {
-      id: '/balances'
-      path: '/balances'
-      fullPath: '/balances'
-      preLoaderRoute: typeof BalancesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api': {
@@ -296,31 +244,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingCreateRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/zerochill-rpc': {
-      id: '/api/public/zerochill-rpc'
-      path: '/public/zerochill-rpc'
-      fullPath: '/api/public/zerochill-rpc'
-      preLoaderRoute: typeof ApiPublicZerochillRpcRouteImport
-      parentRoute: typeof ApiRoute
-    }
-    '/api/public/rpc/$network': {
-      id: '/api/public/rpc/$network'
-      path: '/public/rpc/$network'
-      fullPath: '/api/public/rpc/$network'
-      preLoaderRoute: typeof ApiPublicRpcNetworkRouteImport
+    '/api/public/btc/$': {
+      id: '/api/public/btc/$'
+      path: '/public/btc/$'
+      fullPath: '/api/public/btc/$'
+      preLoaderRoute: typeof ApiPublicBtcSplatRouteImport
       parentRoute: typeof ApiRoute
     }
   }
 }
 
 interface ApiRouteChildren {
-  ApiPublicZerochillRpcRoute: typeof ApiPublicZerochillRpcRoute
-  ApiPublicRpcNetworkRoute: typeof ApiPublicRpcNetworkRoute
+  ApiPublicBtcSplatRoute: typeof ApiPublicBtcSplatRoute
 }
 
 const ApiRouteChildren: ApiRouteChildren = {
-  ApiPublicZerochillRpcRoute: ApiPublicZerochillRpcRoute,
-  ApiPublicRpcNetworkRoute: ApiPublicRpcNetworkRoute,
+  ApiPublicBtcSplatRoute: ApiPublicBtcSplatRoute,
 }
 
 const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
@@ -328,9 +267,7 @@ const ApiRouteWithChildren = ApiRoute._addFileChildren(ApiRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiRoute: ApiRouteWithChildren,
-  BalancesRoute: BalancesRoute,
   ChangeLogRoute: ChangeLogRoute,
-  LedgerRoute: LedgerRoute,
   ManifestoRoute: ManifestoRoute,
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
