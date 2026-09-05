@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Bitcoin, Zap } from "lucide-react";
+import { Bitcoin, Usb, Zap } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -106,34 +106,45 @@ function Home() {
           </Card>
         ) : null}
 
-        <Card className="p-6">
-          <Bitcoin className="h-5 w-5 text-primary" />
-          <h2 className="mt-3 font-mono text-sm uppercase tracking-widest">Create a wallet</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+        <Card className="flex h-full flex-col p-8 transition-colors hover:border-muted-foreground/40">
+          <Bitcoin className="h-6 w-6 text-primary" />
+          <h2 className="mt-8 font-mono text-sm font-bold uppercase tracking-[0.15em]">
+            Create a wallet
+          </h2>
+          <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">
             Generate a new 12-word recovery phrase and start receiving bitcoin in seconds.
           </p>
-          <Button asChild className="mt-4">
+          <Button asChild className="mt-10 w-full font-mono font-bold">
             <Link to="/onboarding/create">Create</Link>
           </Button>
         </Card>
 
-        <Card className="p-6">
-          <Zap className="h-5 w-5 text-primary" />
-          <h2 className="mt-3 font-mono text-sm uppercase tracking-widest">Import a wallet</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+        <Card className="flex h-full flex-col p-8 transition-colors hover:border-muted-foreground/40">
+          <Zap className="h-6 w-6 text-primary" />
+          <h2 className="mt-8 font-mono text-sm font-bold uppercase tracking-[0.15em]">
+            Import a wallet
+          </h2>
+          <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">
             Restore from an existing 12 or 24 word recovery phrase.
           </p>
-          <Button asChild variant="outline" className="mt-4">
+          <Button asChild variant="outline" className="mt-10 w-full font-mono font-bold">
             <Link to="/onboarding/import">Import</Link>
           </Button>
         </Card>
 
-        <Card className="p-6">
-          <h2 className="font-mono text-sm uppercase tracking-widest">Use a Ledger</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+        <Card className="flex h-full flex-col p-8 transition-colors hover:border-muted-foreground/40">
+          <Usb className="h-6 w-6 text-primary" />
+          <h2 className="mt-8 font-mono text-sm font-bold uppercase tracking-[0.15em]">
+            Use a Ledger
+          </h2>
+          <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">
             Open the Bitcoin app on your device and connect over USB — keys stay on the hardware.
           </p>
-          <Button variant="outline" className="mt-4" onClick={() => void connectLedger()}>
+          <Button
+            variant="outline"
+            className="mt-10 w-full font-mono font-bold"
+            onClick={() => void connectLedger()}
+          >
             Connect Ledger
           </Button>
         </Card>
