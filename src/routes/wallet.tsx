@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, Eye, EyeOff, LockKeyhole, RefreshCw, Send, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import { ledgerSignTx, verifyLedgerAddress } from "@/lib/btc/ledger";
 import { useWalletStore } from "@/lib/btc/store";
 import { broadcast, buildAndSign, collectUtxos, mnemonicSigner, type OwnedUtxo } from "@/lib/btc/tx";
 import { formatSats, parseAmount, satsToBtc } from "@/lib/btc/units";
+import { btcPrice } from "@/lib/btc/price.functions";
 
 export const Route = createFileRoute("/wallet")({
   head: () => ({
