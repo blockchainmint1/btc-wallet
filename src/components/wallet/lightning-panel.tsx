@@ -199,6 +199,13 @@ export function LightningPanel() {
 
         <TabsContent value="send" className="mt-4">
           <Card className="space-y-4 p-4">
+            {status && status.localSats === 0 ? (
+              <p className="rounded border border-destructive/40 bg-destructive/10 p-3 font-mono text-xs leading-relaxed text-destructive">
+                Our node has 0 sats of send capacity{status.channels === 0 ? " and no open channels" : ""}. Lightning
+                payments can't go out until the node has a funded channel — on-chain balance alone isn't spendable over
+                Lightning.
+              </p>
+            ) : null}
             <div>
               <Label className="font-mono text-xs uppercase tracking-widest">Lightning invoice</Label>
               <Textarea
@@ -220,7 +227,7 @@ export function LightningPanel() {
               <Button variant="outline" onClick={() => void onDecode()} disabled={!payreq.trim()}>
                 Check invoice
               </Button>
-              <Button onClick={() => void onPay()} disabled={!payreq.trim() || paying}>
+              <Button onClick={() => void onPay()} disabled={!payreq.trim() || paying || status?.localSats === 0}>
                 <Zap className="mr-1 h-4 w-4" /> {paying ? "Paying…" : "Pay"}
               </Button>
             </div>
