@@ -4,14 +4,25 @@ import { z } from "zod";
 
 type LndConfig = { url: string; macaroon: string };
 
+/** LND wants the macaroon hex-encoded; accept base64/base64url paste too. */
+function toHexMacaroon(raw: string): string {
+  const v = raw.trim();
+  if (/^[0-9a-fA-F]+$/.test(v) && v.length % 2 === 0) return v.toLowerCase();
+  const b64 = v.replace(/-/g, "+").replace(/_/g, "/");
+  const bytes = Buffer.from(b64, "base64");
+  if (!bytes.length) throw new Error("LND_MACAROON is not valid hex or base64.");
+  return bytes.toString("hex");
+}
+
 function config(): LndConfig {
   const url = (process.env["LND_REST_URL"] || "").replace(/\/+$/, "");
-  const macaroon = process.env["LND_MACAROON"] || "";
-  if (!url || !macaroon) {
+  const rawMacaroon = process.env["LND_MACAROON"] || "";
+  if (!url || !rawMacaroon) {
     throw new Error("Lightning node is not configured yet (LND_REST_URL / LND_MACAROON).");
   }
-  return { url, macaroon };
+  return { url, macaroon: toHexMacaroon(rawMacaroon) };
 }
+
 
 async function lnd<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const { url, macaroon } = config();
