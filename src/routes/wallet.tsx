@@ -68,8 +68,33 @@ function WalletPage() {
   const [loading, setLoading] = useState(false);
   const [receiveIndex, setReceiveIndex] = useState(0);
   const [qr, setQr] = useState<string | null>(null);
+  const [price, setPrice] = useState<{ usd: number; change24h: number | null } | null>(null);
+
+  const getPrice = useServerFn(btcPrice);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      getPrice()
+        .then((p) => {
+          if (alive && p.usd > 0) setPrice(p);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const id = setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [getPrice]);
 
   const total = utxos.reduce((s, u) => s + BigInt(u.value), 0n);
+
+  const usdValue =
+    price && price.usd > 0
+      ? (Number(total) / 1e8) * price.usd
+      : null;
 
   const refresh = useCallback(async () => {
     if (!secret) return;
