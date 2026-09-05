@@ -8,7 +8,7 @@ let queue: Promise<unknown> = Promise.resolve();
 function enqueue<T>(fn: () => Promise<T>): Promise<T> {
   const run = queue.then(async () => {
     const out = await fn();
-    await sleep(120);
+    await sleep(250);
     return out;
   });
   queue = run.catch(() => undefined);

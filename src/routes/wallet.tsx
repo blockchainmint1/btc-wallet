@@ -32,8 +32,8 @@ export const Route = createFileRoute("/wallet")({
   component: WalletPage,
 });
 
-const RECEIVE_SCAN = 10;
-const CHANGE_SCAN = 5;
+const RECEIVE_SCAN = 5;
+const CHANGE_SCAN = 3;
 
 function WalletPage() {
   const navigate = useNavigate();
