@@ -95,11 +95,12 @@ export async function getTipHeight(): Promise<number> {
 }
 
 export async function broadcastTx(rawHex: string): Promise<string> {
-  const res = await fetch(`${BASE}/tx`, {
+  const res = await request("tx", {
     method: "POST",
     headers: { "content-type": "text/plain" },
     body: rawHex,
   });
+
   const text = (await res.text()).trim();
   if (!res.ok) throw new Error(text || `Broadcast failed (${res.status})`);
   return text;
