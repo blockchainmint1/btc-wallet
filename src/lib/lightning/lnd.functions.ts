@@ -39,7 +39,11 @@ function config(): LndConfig {
   if (!url || !rawMacaroon) {
     throw new Error("Lightning node is not configured yet (LND_REST_URL / LND_MACAROON).");
   }
-  return { url, macaroons: macaroonCandidates(rawMacaroon) };
+  const macaroons = macaroonCandidates(rawMacaroon);
+  console.error(
+    `[lnd] url=${url} rawLen=${rawMacaroon.trim().length} candidates=${macaroons.map((m) => m.length / 2 + "B").join(",")}`,
+  );
+  return { url, macaroons };
 }
 
 
