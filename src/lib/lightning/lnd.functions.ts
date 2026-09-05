@@ -2,16 +2,35 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-type LndConfig = { url: string; macaroon: string };
+type LndConfig = { url: string; macaroons: string[] };
 
-/** LND wants the macaroon hex-encoded; accept base64/base64url paste too. */
-function toHexMacaroon(raw: string): string {
-  const v = raw.trim();
-  if (/^[0-9a-fA-F]+$/.test(v) && v.length % 2 === 0) return v.toLowerCase();
+/**
+ * LND's REST API wants the macaroon hex-encoded. People paste it in many
+ * shapes (hex, hex with 0x, base64, base64url, wrapped in quotes/newlines),
+ * so build a list of candidate encodings and try each until one works.
+ */
+function macaroonCandidates(raw: string): string[] {
+  const v = raw.trim().replace(/^["']|["']$/g, "").replace(/\s+/g, "");
+  const out: string[] = [];
+  const hex = v.replace(/^0x/i, "");
+  if (/^[0-9a-fA-F]+$/.test(hex) && hex.length % 2 === 0) out.push(hex.toLowerCase());
   const b64 = v.replace(/-/g, "+").replace(/_/g, "/");
-  const bytes = Buffer.from(b64, "base64");
-  if (!bytes.length) throw new Error("LND_MACAROON is not valid hex or base64.");
-  return bytes.toString("hex");
+  try {
+    const bytes = Buffer.from(b64, "base64");
+    if (bytes.length) {
+      const asHex = bytes.toString("hex");
+      if (!out.includes(asHex)) out.push(asHex);
+      // Some setups store the macaroon file base64-encoded *twice*.
+      const inner = bytes.toString("utf8").trim();
+      if (/^[0-9a-fA-F]+$/.test(inner) && inner.length % 2 === 0 && !out.includes(inner.toLowerCase())) {
+        out.push(inner.toLowerCase());
+      }
+    }
+  } catch {
+    /* not base64 */
+  }
+  if (!out.length) throw new Error("LND_MACAROON is not valid hex or base64.");
+  return out;
 }
 
 function config(): LndConfig {
@@ -20,31 +39,39 @@ function config(): LndConfig {
   if (!url || !rawMacaroon) {
     throw new Error("Lightning node is not configured yet (LND_REST_URL / LND_MACAROON).");
   }
-  return { url, macaroon: toHexMacaroon(rawMacaroon) };
+  return { url, macaroons: macaroonCandidates(rawMacaroon) };
 }
 
 
 async function lnd<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const { url, macaroon } = config();
-  const res = await fetch(`${url}${path}`, {
-    method: init?.method ?? "GET",
-    headers: {
-      "Grpc-Metadata-macaroon": macaroon,
-      "content-type": "application/json",
-      accept: "application/json",
-    },
-    body: init?.body === undefined ? undefined : JSON.stringify(init.body),
-  });
-  const text = await res.text();
-  if (!res.ok) {
-    console.error(`LND ${path} failed [${res.status}]: ${text}`);
-    throw new Error(`Lightning node error [${res.status}]: ${text.slice(0, 400)}`);
+  const { url, macaroons } = config();
+  let lastStatus = 0;
+  let lastText = "";
+  for (const macaroon of macaroons) {
+    const res = await fetch(`${url}${path}`, {
+      method: init?.method ?? "GET",
+      headers: {
+        "Grpc-Metadata-macaroon": macaroon,
+        "content-type": "application/json",
+        accept: "application/json",
+      },
+      body: init?.body === undefined ? undefined : JSON.stringify(init.body),
+    });
+    const text = await res.text();
+    if (res.ok) {
+      try {
+        return JSON.parse(text) as T;
+      } catch {
+        throw new Error(`Unexpected response from Lightning node: ${text.slice(0, 200)}`);
+      }
+    }
+    lastStatus = res.status;
+    lastText = text;
+    // Only retry the next encoding when the macaroon itself was the problem.
+    if (!/macaroon/i.test(text)) break;
   }
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new Error(`Unexpected response from Lightning node: ${text.slice(0, 200)}`);
-  }
+  console.error(`LND ${path} failed [${lastStatus}]: ${lastText}`);
+  throw new Error(`Lightning node error [${lastStatus}]: ${lastText.slice(0, 400)}`);
 }
 
 export const lightningConfigured = createServerFn({ method: "GET" }).handler(async () => {
